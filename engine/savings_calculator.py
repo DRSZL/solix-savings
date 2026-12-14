@@ -205,7 +205,7 @@ def get_stats(today_data=None):
     from engine.running_totals import anker_totals
     _tot = anker_totals()
     total_snapshots = _tot["count"]
-    c.execute("SELECT MIN(timestamp), MAX(timestamp) FROM anker_snapshots")
+    c.execute("SELECT (SELECT MIN(timestamp) FROM anker_snapshots), (SELECT MAX(timestamp) FROM anker_snapshots)")
     oldest, newest = c.fetchone()
     c.execute("SELECT AVG(price_eur_kwh) FROM tibber_prices")
     avg_price = c.fetchone()[0]

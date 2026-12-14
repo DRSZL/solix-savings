@@ -359,7 +359,7 @@ def api_breakeven():
     conn = _gc()
     c = conn.cursor()
     # Tage seit DB-Start
-    c.execute('SELECT MIN(timestamp), MAX(timestamp) FROM anker_snapshots')
+    c.execute('SELECT (SELECT MIN(timestamp) FROM anker_snapshots), (SELECT MAX(timestamp) FROM anker_snapshots)')
     r = c.fetchone()
     conn.close()
     if r[0] and r[1]:
