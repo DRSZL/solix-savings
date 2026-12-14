@@ -201,25 +201,17 @@ def get_stats(today_data=None):
     """today_data: bereits berechnetes calculate_savings()-Ergebnis für heute (vermeidet Doppelberechnung)."""
     conn = get_connection()
     c = conn.cursor()
-    c.execute("SELECT COUNT(*) FROM anker_snapshots")
-    total_snapshots = c.fetchone()[0]
+    # Anzahl + Energiesummen inkrementell (kein Full-Scan pro Refresh)
+    from engine.running_totals import anker_totals
+    _tot = anker_totals()
+    total_snapshots = _tot["count"]
     c.execute("SELECT MIN(timestamp), MAX(timestamp) FROM anker_snapshots")
     oldest, newest = c.fetchone()
     c.execute("SELECT AVG(price_eur_kwh) FROM tibber_prices")
     avg_price = c.fetchone()[0]
-    interval_switch_ts = os.getenv("INTERVAL_SWITCH_TS", "2026-03-17 13:00:00")
-    interval_before_s  = int(os.getenv("INTERVAL_BEFORE_S", 30))
-    interval_after_s   = int(os.getenv("INTERVAL_AFTER_S",  15))
-    _iswitch = f"CASE WHEN timestamp < '{interval_switch_ts}' THEN {interval_before_s} ELSE {interval_after_s} END"
-    c.execute(f"""SELECT
-        SUM((pv1_w+pv2_w+pv3_w+pv4_w) * {_iswitch}) / 3600000.0,
-        SUM(grid_to_bat_w               * {_iswitch}) / 3600000.0,
-        SUM(bat_discharge_w             * {_iswitch}) / 3600000.0
-        FROM anker_snapshots""")
-    _row = c.fetchone()
-    total_pv_produziert_kwh = _row[0] or 0
-    total_grid_to_bat_kwh   = _row[1] or 0
-    total_discharge_kwh     = _row[2] or 0
+    total_pv_produziert_kwh = _tot["pv"]          / 3600000.0
+    total_grid_to_bat_kwh   = _tot["grid_to_bat"] / 3600000.0
+    total_discharge_kwh     = _tot["discharge"]   / 3600000.0
     c.execute('''SELECT COALESCE(SUM(solar_bat_home_kwh),0), COALESCE(SUM(total_home_kwh),0),
                         COALESCE(SUM(bat_home_kwh),0), COALESCE(SUM(grid_home_kwh),0),
                         COALESCE(SUM(solar_to_home_direct_kwh),0), COALESCE(SUM(solar_kwh),0)

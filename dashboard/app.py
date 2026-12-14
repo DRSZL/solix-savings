@@ -9,6 +9,18 @@ from dotenv import load_dotenv
 load_dotenv(os.path.expanduser('~/solix-savings/config.env'))
 app = Flask(__name__)
 
+# Einmaliges Vorwärmen der Gesamtsummen im Hintergrund, damit der erste
+# Seitenaufruf nach einem Neustart nicht auf den einmaligen Full-Scan warten muss.
+def _warmup_totals():
+    try:
+        from engine.running_totals import anker_totals, goe_costs
+        anker_totals()
+        goe_costs(int(os.getenv('GOE_INTERVAL_S', 15)))
+    except Exception as e:
+        print(f"⚠️ Warmup Gesamtsummen fehlgeschlagen: {e}")
+import threading as _threading
+_threading.Thread(target=_warmup_totals, daemon=True).start()
+
 # ── Einfacher In-Memory Cache ────────────────────────────────────
 _cache = {}
 def cache_get(key):
@@ -55,25 +67,14 @@ def get_recent_prices(limit=192):
     conn.close()
     return [{"timestamp": r[0], "price": r[1], "level": r[2]} for r in rows]
 def get_pv_totals():
-    conn = get_connection()
-    c = conn.cursor()
-    sw  = os.getenv("INTERVAL_SWITCH_TS", "2026-03-17 13:00:00")
-    sb  = int(os.getenv("INTERVAL_BEFORE_S", 30))
-    sa  = int(os.getenv("INTERVAL_AFTER_S",  15))
-    _sw = f"CASE WHEN timestamp >= '{sw}' THEN {sa} ELSE {sb} END"
-    c.execute(f'''SELECT
-        SUM(pv1_w * {_sw}) / 3600000.0,
-        SUM(pv2_w * {_sw}) / 3600000.0,
-        SUM(pv3_w * {_sw}) / 3600000.0,
-        SUM(pv4_w * {_sw}) / 3600000.0
-        FROM anker_snapshots''')
-    row = c.fetchone()
-    conn.close()
+    # Inkrementell statt Full-Scan über alle Snapshots (siehe engine/running_totals.py)
+    from engine.running_totals import anker_totals
+    t = anker_totals()
     return {
-        "pv1_kwh_total": round(row[0] or 0, 4),
-        "pv2_kwh_total": round(row[1] or 0, 4),
-        "pv3_kwh_total": round(row[2] or 0, 4),
-        "pv4_kwh_total": round(row[3] or 0, 4),
+        "pv1_kwh_total": round(t["pv1"] / 3600000.0, 4),
+        "pv2_kwh_total": round(t["pv2"] / 3600000.0, 4),
+        "pv3_kwh_total": round(t["pv3"] / 3600000.0, 4),
+        "pv4_kwh_total": round(t["pv4"] / 3600000.0, 4),
     }
 def get_live_price():
     cached = cache_get('live_price')
@@ -224,8 +225,8 @@ def api_pv_today():
     if date:
         c.execute('''SELECT timestamp, pv1_w, pv2_w, pv3_w, pv4_w
                      FROM anker_snapshots
-                     WHERE date(timestamp) = ?
-                     ORDER BY timestamp ASC''', (date,))
+                     WHERE timestamp >= ? AND timestamp < date(?, '+1 day')
+                     ORDER BY timestamp ASC''', (date, date))
     else:
         from datetime import datetime, timezone, timedelta
         now_utc = datetime.now(timezone.utc)
@@ -233,7 +234,7 @@ def api_pv_today():
         local_today = (now_utc + timedelta(hours=offset_h)).strftime('%Y-%m-%d')
         c.execute(f'''SELECT timestamp, pv1_w, pv2_w, pv3_w, pv4_w
                      FROM anker_snapshots
-                     WHERE date(timestamp, '+{offset_h} hours') >= ?
+                     WHERE timestamp >= datetime(?, '-{offset_h} hours')
                      ORDER BY timestamp ASC''', (local_today,))
     rows = c.fetchall()
     conn.close()
@@ -261,42 +262,11 @@ def api_goe():
     baseline = get_goe_baseline()
     diff_kwh = round(total_kwh - baseline['total_kwh'], 3) if baseline else 0.0
 
-    # Tibber-Preise einmalig laden + per Bisect matchen (statt korrelierter Subquery)
-    c.execute('SELECT timestamp, price_eur_kwh FROM tibber_prices ORDER BY timestamp ASC')
-    t_rows = c.fetchall()
-    t_ts_list = [r[0] for r in t_rows]
-    t_pr_list = [r[1] for r in t_rows]
-    import bisect
-    def goe_price(ts):
-        idx = bisect.bisect_right(t_ts_list, ts) - 1
-        return t_pr_list[idx] if idx >= 0 else None
-
-    c.execute('SELECT timestamp, power_w FROM goe_snapshots WHERE power_w > 0 ORDER BY timestamp ASC')
-    charging_rows = c.fetchall()
-
-    from datetime import datetime as _dt2
-    total_cost = 0.0
-    session_cost = 0.0
-    last_ts = None
-
-    for r_ts, r_power in charging_rows:
-        r_price = goe_price(r_ts)
-        if r_price is None:
-            continue
-        kwh = (r_power * GOE_INTERVAL_S) / 3_600_000.0
-        cost = kwh * r_price
-        total_cost += cost
-
-        if last_ts is None:
-            session_cost = cost
-        else:
-            diff = (_dt2.strptime(r_ts, '%Y-%m-%d %H:%M:%S') -
-                    _dt2.strptime(last_ts, '%Y-%m-%d %H:%M:%S')).total_seconds()
-            if diff > 180:
-                session_cost = cost
-            else:
-                session_cost += cost
-        last_ts = r_ts
+    # Kumulierte Ladekosten inkrementell (kein Scan aller Ladezeilen pro Aufruf)
+    from engine.running_totals import goe_costs
+    _gc_res = goe_costs(GOE_INTERVAL_S)
+    total_cost   = _gc_res["total_cost"]
+    session_cost = _gc_res["session_cost"]
 
     car_labels = {1: "Bereit", 2: "Lädt 🔋", 3: "Wartet", 4: "Fertig / Kein Auto"}
 
@@ -619,27 +589,27 @@ def api_day_detail():
             AVG(bat_discharge_w)                  AS avg_bat_dis_w,
             AVG(soc_percent)                      AS avg_soc
         FROM anker_snapshots
-        WHERE date(timestamp, '+{offset_h} hours') = ?
+        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
         GROUP BY hour ORDER BY hour
-    ''', (date,))
+    ''', (date, date))
     pv_rows = c.fetchall()
     c.execute(f'''
         SELECT
             CAST(strftime('%H', datetime(timestamp, '+{offset_h} hours')) AS INTEGER) AS hour,
             AVG(price_eur_kwh * 100) AS price_ct
         FROM tibber_prices
-        WHERE date(timestamp, '+{offset_h} hours') = ?
+        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
         GROUP BY hour ORDER BY hour
-    ''', (date,))
+    ''', (date, date))
     price_rows = c.fetchall()
     c.execute(f'''
         SELECT
             CAST(strftime('%H', datetime(timestamp, '+{offset_h} hours')) AS INTEGER) AS hour,
             AVG(power_w) AS avg_goe_w
         FROM goe_snapshots
-        WHERE date(timestamp, '+{offset_h} hours') = ?
+        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
         GROUP BY hour ORDER BY hour
-    ''', (date,))
+    ''', (date, date))
     goe_rows = c.fetchall()
     conn.close()
     pv_map    = {r[0]: (r[1], r[2], r[3], r[4]) for r in pv_rows}
