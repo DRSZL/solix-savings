@@ -44,6 +44,29 @@ def no_cache(response):
     response.headers['Pragma'] = 'no-cache'
     response.headers['Expires'] = '0'
     return response
+# gzip fuer JSON/HTML-Antworten (spart beim Laden ~85 % der Datenmenge)
+import gzip as _gzip
+_GZIP_TYPES = ('application/json', 'text/html', 'text/css',
+               'application/javascript', 'text/javascript')
+@app.after_request
+def gzip_response(response):
+    try:
+        if (response.status_code < 200 or response.status_code >= 300
+                or response.direct_passthrough
+                or 'Content-Encoding' in response.headers
+                or response.mimetype not in _GZIP_TYPES
+                or 'gzip' not in request.headers.get('Accept-Encoding', '').lower()):
+            return response
+        data = response.get_data()
+        if len(data) < 500:
+            return response
+        response.set_data(_gzip.compress(data, compresslevel=5))
+        response.headers['Content-Encoding'] = 'gzip'
+        response.vary.add('Accept-Encoding')
+    except Exception as e:
+        print(f"gzip fehlgeschlagen: {e}")
+    return response
+
 def get_recent_snapshots(limit=100):
     conn = get_connection()
     c = conn.cursor()

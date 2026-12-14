@@ -2293,26 +2293,26 @@ async function loadData() {
     secondsLeft = INTERVAL;
     try {
         const cacheBust = '?t=' + Date.now();
-        const [stats, goeRes, weatherRes] = await Promise.all([
+        // Alles gleichzeitig anfragen statt nacheinander
+        const [stats, goe, weather, snapshots] = await Promise.all([
             _fetchStats(),
-            fetch('/api/goe'     + cacheBust),
-            fetch('/api/weather' + cacheBust)
+            fetch('/api/goe'     + cacheBust).then(r => r.json()),
+            fetch('/api/weather' + cacheBust).then(r => r.json()),
+            fetch('/api/snapshots?hours=1').then(r => r.json())
         ]);
-        const goe     = await goeRes.json();
-        const weather = await weatherRes.json();
         window._lastWeather = weather;
 
         updateCards(stats);
-
-        const snapshots = await fetch('/api/snapshots?hours=1').then(r => r.json());
         updatePVCards(snapshots, stats);
         updateLive(snapshots);
-
-        await loadPriceChart();
         updateGoe(goe);
-        if (socDayOffset === 0) await loadSocChart();
-        await loadPvChart();
         updateDailyTable(stats.daily);
+
+        await Promise.all([
+            loadPriceChart(),
+            socDayOffset === 0 ? loadSocChart() : null,
+            loadPvChart()
+        ]);
 
         document.getElementById('lastUpdate').textContent =
             'Zuletzt aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
