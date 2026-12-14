@@ -1,9 +1,9 @@
-"""Inkrementelle Gesamtsummen über anker_snapshots und goe_snapshots.
+"""Inkrementelle Gesamtsummen ueber anker_snapshots und goe_snapshots.
 
 Statt bei jedem Dashboard-Refresh die komplette Tabelle zu scannen, wird beim
-ersten Aufruf einmal alles summiert und danach nur noch über die neuen Zeilen
+ersten Aufruf einmal alles summiert und danach nur noch ueber die neuen Zeilen
 (id > zuletzt verarbeitete id) addiert. Die Ergebnisse sind identisch mit den
-früheren Full-Scan-Abfragen. Es wird nichts in die Datenbank geschrieben,
+frueheren Full-Scan-Abfragen. Es wird nichts in die Datenbank geschrieben,
 der Zwischenstand liegt nur im Speicher des Dashboard-Prozesses.
 """
 import os
@@ -22,13 +22,13 @@ def _interval_case():
     return f"CASE WHEN timestamp >= '{sw}' THEN {sa} ELSE {sb} END"
 
 
-# ── Anker: Anzahl Snapshots + Energie-Summen ────────────────────────────────
+# -- Anker: Anzahl Snapshots + Energie-Summen --------------------------------
 _anker = {"last_id": 0, "count": 0, "pv": 0.0, "grid_to_bat": 0.0,
           "discharge": 0.0, "pv1": 0.0, "pv2": 0.0, "pv3": 0.0, "pv4": 0.0}
 
 
 def anker_totals():
-    """Gibt Anzahl und Wattsekunden-Summen aller anker_snapshots zurück."""
+    """Gibt Anzahl und Wattsekunden-Summen aller anker_snapshots zurueck."""
     iv = _interval_case()
     with _lock:
         conn = get_connection()
@@ -57,7 +57,7 @@ def anker_totals():
         return dict(_anker)
 
 
-# ── go-e: kumulierte Ladekosten + laufende Session ──────────────────────────
+# -- go-e: kumulierte Ladekosten + laufende Session --------------------------
 _goe = {"last_id": 0, "total_cost": 0.0, "session_cost": 0.0, "last_ts": None}
 
 
@@ -65,9 +65,9 @@ def goe_costs(goe_interval_s):
     """Kumulierte Ladekosten und Kosten der aktuellen Session.
 
     Gleiche Logik wie vorher in /api/goe: jede Ladezeile (power_w > 0) wird mit
-    dem zum Zeitpunkt gültigen Tibber-Preis bewertet; eine Pause > 180 s
-    beginnt eine neue Session. Zeilen, für die noch kein Preis existiert,
-    werden beim nächsten Aufruf erneut versucht.
+    dem zum Zeitpunkt gueltigen Tibber-Preis bewertet; eine Pause > 180 s
+    beginnt eine neue Session. Zeilen, fuer die noch kein Preis existiert,
+    werden beim naechsten Aufruf erneut versucht.
     """
     with _lock:
         conn = get_connection()
@@ -76,7 +76,7 @@ def goe_costs(goe_interval_s):
             c.execute('''SELECT id, timestamp, power_w FROM goe_snapshots
                          WHERE id > ? AND power_w > 0 ORDER BY id ASC''',
                       (_goe["last_id"],))
-            # ORDER BY id nutzt den Primärschlüssel (kein Index-Scan); danach
+            # ORDER BY id nutzt den Primaerschluessel (kein Index-Scan); danach
             # wie bisher nach Zeit sortieren.
             rows = sorted(c.fetchall(), key=lambda r: r[1])
             if rows:
@@ -97,9 +97,9 @@ def goe_costs(goe_interval_s):
         p_ts = [p[0] for p in prices]
         p_pr = [p[1] for p in prices]
         for r_id, r_ts, r_power in rows:
-            # Nur Zeilen festschreiben, für die schon ein späterer Preis existiert.
-            # So ist sicher, dass der gültige Preis für diesen Zeitpunkt bereits
-            # gespeichert ist; der Rest wird beim nächsten Aufruf verarbeitet.
+            # Nur Zeilen festschreiben, fuer die schon ein spaeterer Preis existiert.
+            # So ist sicher, dass der gueltige Preis fuer diesen Zeitpunkt bereits
+            # gespeichert ist; der Rest wird beim naechsten Aufruf verarbeitet.
             if not p_ts or r_ts >= p_ts[-1]:
                 break
             idx = bisect.bisect_right(p_ts, r_ts) - 1
