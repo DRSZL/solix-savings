@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solix Savings Dashboard</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3"></script>
     <style>
@@ -687,6 +688,7 @@
     </style>
 </head>
 <body>
+<div id="app">
 
 <div class="header">
     <div>
@@ -694,27 +696,41 @@
         <p>Anker Solix Pro 3 × Tibber Strompreis-Arbitrage</p>
     </div>
     <div style="display:flex;align-items:center;gap:16px;">
-        <div id="anomBadge" class="anom-badge" onclick="toggleAnomalyPanel()">
-            <div class="anom-dot anom-dot-ok" id="anomDot"></div>
-            <span id="anomBadgeText">Alles OK</span>
+        <div :class="['anom-badge', 'anom-' + anomSeverity]" @click="toggleAnomalyPanel">
+            <div :class="['anom-dot', 'anom-dot-' + anomSeverity]"></div>
+            <span>[[ anomBadgeLabel ]]</span>
         </div>
         <div class="timer-box">
             <div class="timer-label">Nächstes Update in</div>
-            <div class="timer-value" id="timerDisplay">15s</div>
+            <div class="timer-value" :style="{ color: timerSecsLeft <= 10 ? '#f87171' : '#a3a3a3' }">[[ timerSecsLeft ]]s</div>
             <div class="timer-bar-wrap">
-                <div class="timer-bar" id="timerBar" style="width:100%"></div>
+                <div class="timer-bar" :style="timerBarStyle"></div>
             </div>
         </div>
     </div>
 </div>
-<div id="anomPanel" class="anom-panel">
+<div :class="['anom-panel', { open: anomPanelOpen }]">
     <div class="anom-panel-hdr">Aktive Meldungen</div>
-    <div id="anomList"></div>
+    <div>
+        <div v-for="a in anomItems" :key="a.id"
+             :id="'anom-item-' + a.id"
+             :class="['anom-item', 'anom-sev-' + a.severity]">
+            <div class="anom-item-icon">[[ a.severity === 'crit' ? '🔴' : a.severity === 'warn' ? '⚠️' : 'ℹ️' ]]</div>
+            <div class="anom-item-body">
+                <div class="anom-item-title">[[ a.title ]]</div>
+                <div class="anom-item-desc">[[ a.desc ]]</div>
+                <div class="anom-item-time">Erkannt: [[ a.detected_at || '' ]]</div>
+            </div>
+            <div class="anom-item-actions">
+                <div class="anom-item-action" @click="resolveAnomaly(a.id)">Erledigt ✓</div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="container">
     <div class="stale-warn" id="staleWarn"></div>
-    <div class="refresh" id="lastUpdate">Wird geladen...</div>
+    <div class="refresh">[[ lastUpdate ]]</div>
 
     <!-- ═══ JAHRESÜBERSICHT ═══ -->
     <div class="section-title">📅 Jahresübersicht</div>
@@ -844,29 +860,12 @@
     <!-- ═══ PV MODULE LIVE ═══ -->
     <div class="section-title">☀️ PV Module – Live & Gesamt</div>
     <div class="pv-cards">
-        <div class="pv-card pv1" id="pvCard1">
-            <div class="pv-name">PV1 – Süd 1</div>
-            <div class="pv-live" id="pv1Live">0</div>
+        <div v-for="pv in pvCards" :key="pv.id"
+             :class="['pv-card', pv.id, { pulsing: pv.live > 5 }]">
+            <div class="pv-name">[[ pv.name ]]</div>
+            <div class="pv-live">[[ pv.live ]]</div>
             <div class="pv-unit">Watt aktuell</div>
-            <div class="pv-total">Gesamt: <span id="pv1Total">0.0000</span> kWh</div>
-        </div>
-        <div class="pv-card pv2" id="pvCard2">
-            <div class="pv-name">PV2 – Süd 2</div>
-            <div class="pv-live" id="pv2Live">0</div>
-            <div class="pv-unit">Watt aktuell</div>
-            <div class="pv-total">Gesamt: <span id="pv2Total">0.0000</span> kWh</div>
-        </div>
-        <div class="pv-card pv3" id="pvCard3">
-            <div class="pv-name">PV3 – Flach</div>
-            <div class="pv-live" id="pv3Live">0</div>
-            <div class="pv-unit">Watt aktuell</div>
-            <div class="pv-total">Gesamt: <span id="pv3Total">0.0000</span> kWh</div>
-        </div>
-        <div class="pv-card pv4" id="pvCard4">
-            <div class="pv-name">PV4</div>
-            <div class="pv-live" id="pv4Live">0</div>
-            <div class="pv-unit">Watt aktuell</div>
-            <div class="pv-total">Gesamt: <span id="pv4Total">0.0000</span> kWh</div>
+            <div class="pv-total">Gesamt: <span>[[ pv.total ]]</span> kWh</div>
         </div>
     </div>
 
@@ -1091,7 +1090,7 @@ function _flowChanged(s) {
 
 // ── sessionStorage-Cache für /api/stats (TTL 5 min) ─────────────
 const _STATS_KEY = 'solix_stats_v1';
-const _STATS_TTL = 5 * 60 * 1000;
+const _STATS_TTL = 10 * 1000;  // kürzer als der Refresh, damit KPIs live bleiben
 async function _fetchStats() {
     try {
         const raw = sessionStorage.getItem(_STATS_KEY);
@@ -1608,21 +1607,12 @@ function updateCards(stats) {
 function updatePVCards(snapshots, stats) {
     if (!snapshots || snapshots.length === 0) return;
     const l = snapshots[0];
-    const pvVals = [l.pv1||0, l.pv2||0, l.pv3||0, l.pv4||0];
-    const pvIds  = ['pv1Live','pv2Live','pv3Live','pv4Live'];
-    const pvCards = ['pvCard1','pvCard2','pvCard3','pvCard4'];
-    pvVals.forEach((w, i) => {
-        document.getElementById(pvIds[i]).textContent = w.toFixed(0);
-        const card = document.getElementById(pvCards[i]);
-        if (card) {
-            if (w > 5) card.classList.add('pulsing');
-            else card.classList.remove('pulsing');
-        }
-    });
-    document.getElementById('pv1Total').textContent = (stats.pv1_kwh_total || 0).toFixed(4);
-    document.getElementById('pv2Total').textContent = (stats.pv2_kwh_total || 0).toFixed(4);
-    document.getElementById('pv3Total').textContent = (stats.pv3_kwh_total || 0).toFixed(4);
-    document.getElementById('pv4Total').textContent = (stats.pv4_kwh_total || 0).toFixed(4);
+    vueApp.pvCards = [
+        { id: 'pv1', name: 'PV1 – Süd 1', live: Math.round(l.pv1 || 0), total: (stats.pv1_kwh_total || 0).toFixed(4) },
+        { id: 'pv2', name: 'PV2 – Süd 2', live: Math.round(l.pv2 || 0), total: (stats.pv2_kwh_total || 0).toFixed(4) },
+        { id: 'pv3', name: 'PV3 – Flach',  live: Math.round(l.pv3 || 0), total: (stats.pv3_kwh_total || 0).toFixed(4) },
+        { id: 'pv4', name: 'PV4',           live: Math.round(l.pv4 || 0), total: (stats.pv4_kwh_total || 0).toFixed(4) },
+    ];
 }
 
 // ── Live Daten Update ───────────────────────────────────────────
@@ -2280,21 +2270,66 @@ async function loadBreakEven() {
 
 // ── Timer ───────────────────────────────────────────────────────
 const INTERVAL = {{ dashboard_refresh_s }};
-let secondsLeft = INTERVAL;
+
+// ── Vue App ──────────────────────────────────────────────────────
+// Delimiters [[ ]] statt doppelter geschweifter Klammern, um Konflikt mit Jinja2 zu vermeiden.
+const { createApp } = Vue;
+let vueApp;
+
+const _vueApp = createApp({
+    delimiters: ['[[', ']]'],
+    data() {
+        return {
+            timerSecsLeft:  INTERVAL,
+            anomSeverity:   'ok',
+            anomBadgeLabel: 'Alles OK',
+            anomPanelOpen:  false,
+            anomItems:      [],
+            pvCards: [
+                { id: 'pv1', name: 'PV1 – Süd 1', live: 0, total: '0.0000' },
+                { id: 'pv2', name: 'PV2 – Süd 2', live: 0, total: '0.0000' },
+                { id: 'pv3', name: 'PV3 – Flach',  live: 0, total: '0.0000' },
+                { id: 'pv4', name: 'PV4',           live: 0, total: '0.0000' },
+            ],
+            lastUpdate: 'Wird geladen...',
+        };
+    },
+    computed: {
+        timerBarStyle() {
+            return {
+                width:      (this.timerSecsLeft / INTERVAL * 100) + '%',
+                background: this.timerSecsLeft <= 10
+                    ? 'linear-gradient(90deg, #f87171, #ef4444)'
+                    : 'linear-gradient(90deg, #a3a3a3, #737373)',
+            };
+        },
+    },
+    methods: {
+        toggleAnomalyPanel() {
+            if (this.anomSeverity === 'ok') return;
+            this.anomPanelOpen = !this.anomPanelOpen;
+            const base = this.anomBadgeLabel.replace(/ [▾▴]$/, '');
+            this.anomBadgeLabel = base + (this.anomPanelOpen ? ' ▴' : ' ▾');
+        },
+        async resolveAnomaly(id) {
+            const el = document.getElementById('anom-item-' + id);
+            if (el) { el.style.transition = 'opacity 0.3s'; el.style.opacity = '0'; }
+            await fetch(`/api/anomalies/${id}/resolve`, { method: 'POST' });
+            setTimeout(() => loadAnomalies(), 300);
+        },
+    },
+    mounted() {
+        vueApp = this;
+        loadData();
+        loadBreakEven();
+        loadAnomalies();
+        setInterval(updateTimer, 1000);
+    },
+});
 
 function updateTimer() {
-    secondsLeft--;
-    if (secondsLeft <= 0) { secondsLeft = INTERVAL; loadData(); }
-    document.getElementById('timerDisplay').textContent = secondsLeft + 's';
-    const pct = (secondsLeft / INTERVAL) * 100;
-    document.getElementById('timerBar').style.width = pct + '%';
-    if (secondsLeft <= 10) {
-        document.getElementById('timerBar').style.background = 'linear-gradient(90deg, #f87171, #ef4444)';
-        document.getElementById('timerDisplay').style.color = '#f87171';
-    } else {
-        document.getElementById('timerBar').style.background = 'linear-gradient(90deg, #a3a3a3, #737373)';
-        document.getElementById('timerDisplay').style.color = '#a3a3a3';
-    }
+    vueApp.timerSecsLeft--;
+    if (vueApp.timerSecsLeft <= 0) { vueApp.timerSecsLeft = INTERVAL; loadData(); }
 }
 
 // ── Warnung bei veralteten Daten ────────────────────────────────
@@ -2328,7 +2363,7 @@ let _lastChartLoad = 0;
 
 // ── Haupt-Datenladen ────────────────────────────────────────────
 async function loadData() {
-    secondsLeft = INTERVAL;
+    if (vueApp) vueApp.timerSecsLeft = INTERVAL;
     try {
         const cacheBust = '?t=' + Date.now();
         // Alles gleichzeitig anfragen statt nacheinander
@@ -2357,8 +2392,7 @@ async function loadData() {
             _lastChartLoad = Date.now();
         }
 
-        document.getElementById('lastUpdate').textContent =
-            'Zuletzt aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
+        vueApp.lastUpdate = 'Zuletzt aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
         loadAnomalies();
     } catch(e) {
         console.error('Fehler beim Laden:', e);
@@ -2367,64 +2401,21 @@ async function loadData() {
 }
 
 // ── Anomalie-System ─────────────────────────────────────────────
-let _anomPanelOpen = false;
-
-function toggleAnomalyPanel() {
-    const badge = document.getElementById('anomBadge');
-    if (badge.classList.contains('anom-ok')) return; // kein Panel bei OK
-    _anomPanelOpen = !_anomPanelOpen;
-    document.getElementById('anomPanel').classList.toggle('open', _anomPanelOpen);
-    _updateAnomalyArrow();
-}
-
-function _updateAnomalyArrow() {
-    const txt = document.getElementById('anomBadgeText');
-    if (!txt) return;
-    const base = txt.dataset.base || txt.textContent.replace(/ [▾▴]$/, '');
-    txt.dataset.base = base;
-    txt.textContent = base + (_anomPanelOpen ? ' ▴' : ' ▾');
-}
-
 function _updateAnomalyUI(anomalies) {
-    const badge = document.getElementById('anomBadge');
-    const dot   = document.getElementById('anomDot');
-    const txt   = document.getElementById('anomBadgeText');
-    const list  = document.getElementById('anomList');
-    if (!badge) return;
-
+    if (!vueApp) return;
     if (!anomalies || anomalies.length === 0) {
-        badge.className = 'anom-badge anom-ok';
-        dot.className   = 'anom-dot anom-dot-ok';
-        txt.textContent = 'Alles OK';
-        txt.dataset.base = '';
-        _anomPanelOpen = false;
-        document.getElementById('anomPanel').classList.remove('open');
+        vueApp.anomSeverity   = 'ok';
+        vueApp.anomBadgeLabel = 'Alles OK';
+        vueApp.anomPanelOpen  = false;
+        vueApp.anomItems      = [];
         return;
     }
-
     const hasCrit = anomalies.some(a => a.severity === 'crit');
-    const cls = hasCrit ? 'crit' : 'warn';
-    badge.className = `anom-badge anom-${cls}`;
-    dot.className   = `anom-dot anom-dot-${cls}`;
-    const label = `${anomalies.length} ${anomalies.length === 1 ? 'Meldung' : 'Meldungen'}`;
-    txt.dataset.base = label;
-    txt.textContent  = label + (_anomPanelOpen ? ' ▴' : ' ▾');
-
-    const icons = { crit: '🔴', warn: '⚠️', info: 'ℹ️' };
-    list.innerHTML = anomalies.map(a => {
-        return `
-        <div class="anom-item anom-sev-${a.severity}" id="anom-item-${a.id}">
-            <div class="anom-item-icon">${icons[a.severity] || '⚠️'}</div>
-            <div class="anom-item-body">
-                <div class="anom-item-title">${a.title}</div>
-                <div class="anom-item-desc">${a.desc}</div>
-                <div class="anom-item-time">Erkannt: ${a.detected_at || ''}</div>
-            </div>
-            <div class="anom-item-actions">
-                <div class="anom-item-action" onclick="resolveAnomaly(${a.id})">Erledigt ✓</div>
-            </div>
-        </div>`;
-    }).join('');
+    vueApp.anomSeverity = hasCrit ? 'crit' : 'warn';
+    vueApp.anomItems    = anomalies;
+    const count = anomalies.length;
+    const label = `${count} ${count === 1 ? 'Meldung' : 'Meldungen'}`;
+    vueApp.anomBadgeLabel = label + (vueApp.anomPanelOpen ? ' ▴' : ' ▾');
 }
 
 async function resolveAnomaly(id) {
@@ -2441,11 +2432,9 @@ async function loadAnomalies() {
     } catch(e) {}
 }
 
-loadData();
-loadBreakEven();
-loadAnomalies();
-setInterval(updateTimer, 1000);
+_vueApp.mount('#app');
 </script>
 
+</div><!-- #app -->
 </body>
 </html>
