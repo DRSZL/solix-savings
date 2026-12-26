@@ -63,6 +63,14 @@ h1{font-size:clamp(33px,4.5vw,58px);line-height:1.04;letter-spacing:-.035em;font
 .chip em{display:block;font-style:normal;font-size:13px;color:#ffffffde}
 .fl{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .fl{--f:1}
+#sky,#lines{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+#snowG{opacity:0;transition:opacity 1.5s}
+#clouds path,#clouds2 path{animation:drift 70s ease-in-out infinite alternate}#clouds path:nth-child(2n),#clouds2 path:nth-child(2n){animation-duration:95s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translateX(-60px)}to{transform:translateX(70px)}}
+#sunG circle:first-child{animation:glow 6s ease-in-out infinite alternate}
+#rays{animation:turn 90s linear infinite;transition:opacity 1.5s}@keyframes turn{to{transform:rotate(360deg)}}
+#man{opacity:0;transition:opacity 1.5s}
+@keyframes glow{from{transform:scale(.92)}to{transform:scale(1.1)}}
 .fl.base{stroke:#fff;stroke-opacity:.2;stroke-width:calc(3px*var(--f))}
 .fl.rim{stroke:#0a141b;stroke-opacity:.62;stroke-width:calc(17px*var(--f))}
 .fl.pipe{stroke-opacity:.72;stroke-width:calc(11px*var(--f))}
@@ -170,11 +178,13 @@ summary{cursor:pointer;font-weight:500;padding:14px 0;margin-top:16px;width:max-
       <radialGradient id="halo"><stop offset="0" stop-color="#fff3cf" stop-opacity=".85"/><stop offset=".25" stop-color="#ffd98a" stop-opacity=".4"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
       <linearGradient id="cell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f5b8f"/><stop offset="1" stop-color="#132c4d"/></linearGradient>
       <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2628f"/><stop offset="1" stop-color="#a92f62"/></linearGradient>
+      <radialGradient id="ball" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef4f9"/><stop offset="1" stop-color="#b9cad9"/></radialGradient>
       <clipPath id="tank"><rect x="551" y="431" width="38" height="78" rx="5"/></clipPath>
     </defs>
     <g id="stars" fill="#fff" style="opacity:var(--night)"></g>
-    <g id="sunG"><circle r="190" fill="url(#halo)"/><circle r="34" fill="#ffe7a6"/></g>
+    <g id="sunG"><circle r="190" fill="url(#halo)"/><g id="rays" stroke="#ffe7a6" stroke-width="5" stroke-linecap="round" style="opacity:0"><path d="M0-48V-66M0 48V66M48 0H66M-48 0H-66M34-34 47-47M-34 34-47 47M34 34 47 47M-34-34-47-47"/></g><circle r="34" fill="#ffe7a6"/></g>
     <g id="moonG"><circle r="26" fill="#e9eef4"/><circle cx="9" cy="-6" r="23" fill="var(--s1)" opacity=".55"/></g>
+    <g id="clouds2" fill="#465a6e" style="opacity:0"><path d="M-120 200q10-60 90-54 34-62 116-38 52 14 60 54 74-6 80 38z"/><path d="M420 150q10-58 84-52 34-58 110-36 50 14 56 52 70-6 76 36z"/><path d="M860 230q10-56 82-50 32-58 106-36 48 14 54 50 68-6 74 36z"/><path d="M1290 160q10-58 84-52 34-58 110-36 50 14 56 52 70-6 76 36z"/></g>
     <g id="clouds" fill="#fff"><path d="M180 250q8-44 56-40 22-44 74-28 34 10 38 40 46-4 50 28z"/><path d="M1130 190q6-34 44-32 18-36 62-24 30 8 32 34 40-2 42 22z"/><path d="M760 130q5-24 32-22 14-26 44-16 22 6 24 24 28-2 30 14z"/></g>
     <path fill="var(--h1)" d="M-900 470C-600 380-420 430-200 400S140 330 330 392 640 420 820 372s300-40 470 14 260 20 420-22 500 20 800 40V700H-900z"/>
     <path fill="var(--h2)" d="M-900 500C-500 440-240 492 0 462s260-40 420-6 280 40 460 14 330-46 520-4 400 24 1100 10V700H-900z"/>
@@ -198,8 +208,17 @@ summary{cursor:pointer;font-weight:500;padding:14px 0;margin-top:16px;width:max-
     <!-- Wallbox und Auto -->
     <rect x="1052" y="462" width="16" height="24" rx="4" fill="#f3f6f8"/><path id="cable" d="M1060 486q4 30 34 10" fill="none" stroke="#1d2b35" stroke-width="4"/>
     <g><path fill="#00000030" d="M1084 518h190l8 8h-204z"/><path fill="url(#body)" d="M1086 508v-26q2-14 22-17l28-4q26-28 52-28h28q26 0 44 28 18 4 20 20v27z"/><path fill="#1c2c3a" d="M1146 461q18-19 40-19h2v19zM1196 442h20q18 0 32 19h-52z"/><path fill="#fff6d8" d="M1088 480h12v8h-12z"/><g fill="#141d24"><circle cx="1124" cy="508" r="18"/><circle cx="1240" cy="508" r="18"/></g><g fill="#aeb9c0"><circle cx="1124" cy="508" r="8"/><circle cx="1240" cy="508" r="8"/></g></g>
-    <g id="flows"></g>
+    <g id="snowG" fill="#f4f8fb"><path d="M-900 526V516q90-8 190-2t210-1 220 1 200-2 210 2 190-2 210 1 220-1 200 2 230-2 210 1 220-1 290 2v12z"/><path d="M704 288q4-24 16-26h172q12 2 16 26-10 5-18-4-14 8-30 1-18 7-34-1-16 8-34 1-18 7-34-1-14 9-28 1-14 8-26 3z"/><path d="M904 426q-1-13 12-14h134q12 1 11 14-10 4-20-2-18 6-34 0-18 6-34 0-18 6-34 0-18 6-35 2z"/><path d="M536 424q0-11 12-11h44q12 0 12 11-10 5-20-1-14 6-26 0-12 6-22 1z"/><path d="M1158 445q14-18 34-18h22q22 0 34 18-12 3-22-3-14 5-24 0-12 5-22 1-12 6-22 2z"/></g>
+    <!-- Schneemann, wächst bei Schneefall (growMan) -->
+    <g id="man"><g id="m0"><circle cy="-25" r="27" fill="url(#ball)"/></g><g id="m1"><circle cy="-19" r="20" fill="url(#ball)"/></g><g id="m2"><circle cy="-14" r="15" fill="url(#ball)"/></g>
+      <g id="m3" stroke="#5a3f34" stroke-width="3" stroke-linecap="round" fill="none"><path d="M-17-66-40-82M-32-77l-3-10M17-66 40-84M32-78l9 1"/></g>
+      <g id="m4" fill="#1d2b35"><circle cx="-5" cy="-98" r="2.2"/><circle cx="5" cy="-98" r="2.2"/><circle cy="-70" r="2.2"/><circle cy="-60" r="2.2"/><circle cy="-40" r="2.4"/></g>
+      <path id="m5" fill="#ff8a3c" d="M0-95l17 4-17 3z"/>
+      <g id="m6" fill="#d8453e"><path d="M-14-84q14 8 28 0l1 6q-15 9-30 0z"/><path d="M6-79l9 0 2 20-9 1z"/></g>
+      <g id="m7"><g fill="#1d2b35"><path d="M-19-108h38v4h-38z"/><path d="M-12-130h24v23h-24z"/></g><path fill="#d8453e" d="M-12-113h24v5h-24z"/></g></g>
   </svg>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <svg id="lines" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="flows"></g></svg>
 
   <div class="w">
     <div id="top" v-cloak>
@@ -413,16 +432,76 @@ function paintSky(ms, live) {
   const { f, e } = elev(ms); let i = 0; while (i < SKY.length - 2 && e > SKY[i + 1][0]) i++;
   const t = Math.max(0, Math.min(1, (e - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0]))), c = SKY[i].slice(1).map((v, j) => mix(v, SKY[i + 1][j + 1], t));
   const cloud = live ? sun.clouds / 100 : .2, day = Math.max(0, Math.min(1, (e + .1) / .3));
-  for (let j = 0; j < 3; j++) c[j] = mix(c[j], GREY[j], cloud * .55 * day);
+  for (let j = 0; j < 3; j++) c[j] = mix(mix(c[j], GREY[j], cloud * .55 * day), GREY[0], live ? WX.dark * day : 0);
+  if (live && WX.snow) for (const [j, q] of [[3, .5], [4, .62]]) c[j] = mix(c[j], [226, 234, 241], q * (.3 + .7 * day));
   const S = document.documentElement.style;
   ['--s1','--s2','--s3','--h1','--h2','--earth','--wall','--shade'].forEach((k, j) => S.setProperty(k, `rgb(${c[j].map(Math.round)})`));
-  const n = Math.max(0, Math.min(1, -e / .25));
+  const n = Math.max(0, Math.min(1, -e / .25)); WX.day = day;
   S.setProperty('--night', n * (1 - cloud * .7)); S.setProperty('--glow', Math.max(0, Math.min(1, (.3 - e) / .3)));
   const up = f <= 1, q = up ? f : f - 1, x = 330 + q * 1000, y = 500 - Math.sin(Math.PI * q) * 390;
   $('sunG').setAttribute('transform', `translate(${x} ${y})`); $('sunG').style.opacity = up ? 1 - cloud * .45 : 0;
   $('moonG').setAttribute('transform', `translate(${x} ${y})`); $('moonG').style.opacity = up ? 0 : .95 - cloud * .4;
-  $('clouds').style.opacity = cloud * (.1 + .32 * day);
+  $('clouds').style.opacity = cloud * (.1 + .32 * day); $('rays').style.opacity = up && live ? Math.max(0, 1 - cloud / .45) * .85 : 0; $('clouds2').style.opacity = live ? Math.max(0, cloud - .5) * (.5 + WX.dark) : 0;
 }
+/* Wetter in der Szene: Regen, Schnee, Gewitter und Nebel nach dem OpenWeather-Symbol, Neigung nach Wind */
+const WX = { rain: 0, snow: 0, fog: 0, storm: 0, dark: 0, wind: 0, man: false, build: 0, mx: 0, my: 0, day: 1, key: '', w: 0, h: 0, ground: 0, k: 1, p: [], hit: [], bolt: null, next: 0, last: 0, raf: 0, seen: true };
+const still = matchMedia('(prefers-reduced-motion:reduce)');
+function setWx(c) { // c = aktuelles Wetter, null blendet alles aus (z. B. beim Zurückspulen)
+  const i = c ? String(c.icon || '').slice(0, 2) : '', d = c ? String(c.description || '').toLowerCase() : '';
+  const f = /leicht|niesel/.test(d) ? .45 : /stark|heftig|kr\u00e4ftig|extrem/.test(d) ? 2.4 : 1, sleet = i === '13' && /regen/.test(d);
+  WX.rain = i === '11' ? Math.max(1.5, f) : i === '09' || i === '10' ? f : sleet ? .5 : 0; WX.snow = i === '13' ? f * (sleet ? .6 : 1) : 0;
+  WX.fog = i !== '50' ? 0 : /nebel/.test(d) ? 1 : .55; // Dunst und "Trüb" schwächer als Nebel
+  WX.storm = i === '11' ? 1 : 0; WX.dark = WX.storm ? .6 : WX.rain ? Math.min(.5, .18 + .14 * WX.rain) : 0; WX.wind = c ? Math.min(14, c.wind_speed || 0) : 0;
+  $('snowG').style.opacity = WX.snow ? 1 : 0;
+  const key = [WX.rain, WX.snow, WX.fog, WX.storm].join(); if (key !== WX.key) { if (!WX.snow || !WX.man) WX.build = 0; WX.man = !!WX.snow; WX.key = key; seedWx(); if (WX.man) growMan(still.matches ? 1 : 0); }
+  $('man').style.opacity = WX.snow ? 1 : 0;
+}
+function growMan(add) { // baut den Schneemann Kugel für Kugel, dann Arme, Gesicht, Schal und Hut
+  const b = WX.build = Math.min(1, WX.build + add), part = (a, z) => { const q = Math.max(0, Math.min(1, (b - a) / (z - a))); return q * (2 - q); };
+  [[0, 0, .36, 2], [1, .36, .62, -40], [2, .62, .8, -74]].forEach(([i, a, z, y]) => $('m' + i).setAttribute('transform', `translate(0 ${y}) scale(${part(a, z).toFixed(3)})`));
+  [[3, .8], [4, .85], [5, .89], [6, .92]].forEach(([i, a]) => $('m' + i).style.opacity = part(a, a + .04));
+  const h = part(.95, 1); $('m7').style.opacity = Math.min(1, h * 3); $('m7').setAttribute('transform', `translate(0 ${(-70 * (1 - h)).toFixed(1)})`);
+}
+function seedWx() {
+  const A = WX.w * WX.ground * (WX.w <= 760 ? 1.8 : 1), n = (q, per, max) => q ? Math.round(Math.min(max, A / per * q)) : 0, R = Math.random; WX.hit = []; WX.bolt = null; WX.next = performance.now() + 1800;
+  const mk = (t, c) => Array.from({ length: c }, () => ({ t, x: R() * WX.w, y: R() * WX.ground, z: .45 + R() * .55, a: R() * 6.3 }));
+  WX.p = [...mk(0, n(WX.rain, 1900, 1200)), ...mk(1, n(WX.snow, 3000, 380)), ...mk(2, WX.fog ? 9 : 0)]; kickWx();
+}
+function sizeWx(w, h, ground, k) {
+  const c = $('sky'), r = Math.min(2, devicePixelRatio || 1); if (WX.w === w && WX.h === h && WX.ground === ground) return;
+  WX.w = w; WX.h = h; WX.ground = ground; WX.k = k; c.width = w * r; c.height = h * r; c.style.height = h + 'px'; c.getContext('2d').setTransform(r, 0, 0, r, 0, 0); seedWx();
+}
+function kickWx() { cancelAnimationFrame(WX.raf); WX.last = 0; if (!WX.w) return; if (!WX.p.length) { $('sky').getContext('2d').clearRect(0, 0, WX.w, WX.h); return; } if (WX.seen && !document.hidden) WX.raf = requestAnimationFrame(drawWx); }
+function drawWx(t) {
+  const g = $('sky').getContext('2d'), dt = still.matches ? 0 : Math.min(.05, (t - (WX.last || t)) / 1e3), W = WX.w, G = WX.ground, small = W <= 760 ? .75 : 1, b = $('say').parentElement, x1 = b.offsetWidth, y1 = $('stage').offsetTop; WX.last = t;
+  const calm = (x, y) => Math.max(.25, Math.min(1, Math.max((x - x1) / 90, (y - y1) / 70))); // hinter der Überschrift zurückhaltend
+  g.clearRect(0, 0, W, WX.h); g.lineCap = 'round';
+  if (WX.fog) { const v = Math.round(120 + 95 * WX.day), q = g.createLinearGradient(0, 0, 0, G); q.addColorStop(0, `rgba(${v},${v + 8},${v + 14},0)`); q.addColorStop(.45, `rgba(${v},${v + 8},${v + 14},${.16 * WX.fog})`); q.addColorStop(1, `rgba(${v},${v + 8},${v + 14},${.42 * WX.fog})`); g.fillStyle = q; g.fillRect(0, 0, W, G); }
+  const slant = .05 + WX.wind * .03;
+  const grow = WX.snow && WX.build < 1; if (grow && dt) growMan(dt / 24);
+  for (const p of WX.p) {
+    if (p.t === 0) { const v = 950 * p.z * small, L = (18 + 6 * WX.rain) * p.z * small; p.y += v * dt; p.x += v * slant * dt;
+      if (p.y > G) { if (WX.hit.length < 60) WX.hit.push({ x: p.x, a: 0 }); p.y = -20 - Math.random() * 80; p.x = Math.random() * W * 1.3 - W * .3; }
+      g.strokeStyle = `rgba(214,230,244,${(Math.min(.85, .55 + .13 * WX.rain) * p.z * calm(p.x, p.y)).toFixed(2)})`; g.lineWidth = (1.5 + .3 * WX.rain) * p.z; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - L * slant, p.y - L); g.stroke(); }
+    else if (p.t === 1) { p.a += dt * (1 + p.z); p.y += (34 + 62 * p.z) * small * dt; p.x += (Math.sin(p.a) * 16 + WX.wind * 7 * p.z) * dt;
+      if (grow && p.a % 1 < .3 && p.y > G * .45) { p.x += (WX.mx - p.x) * dt * 1.6; p.y += (WX.my - p.y) * dt * .9; if (Math.hypot(p.x - WX.mx, p.y - WX.my) < 12) p.y = G + 1; } // ein Teil fliegt zum Schneemann
+      if (p.y > G) { p.y = -8; p.x = Math.random() * W; } if (p.x > W + 8) p.x = -8;
+      g.fillStyle = `rgba(255,255,255,${(.95 * p.z * calm(p.x, p.y)).toFixed(2)})`; g.beginPath(); g.arc(p.x, p.y, 3.4 * p.z * small, 0, 7); g.fill(); }
+    else { const R = W * (.22 + .2 * p.z), y = G * (.62 + .36 * (p.a / 6.3)); p.x += (8 + WX.wind * 3) * p.z * dt; if (p.x - R > W) p.x = -R; const v = Math.round(130 + 100 * WX.day);
+      g.save(); g.beginPath(); g.rect(0, 0, W, G); g.clip(); g.translate(p.x, y); g.scale(1, .16); const q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, `rgba(${v},${v + 6},${v + 10},${.42 * WX.fog})`); q.addColorStop(1, `rgba(${v},${v + 6},${v + 10},0)`); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } }
+  WX.hit = WX.hit.filter(h => (h.a += dt * 3.4) < 1); g.lineWidth = 1.2;
+  for (const h of WX.hit) { g.strokeStyle = `rgba(214,230,244,${(.6 * (1 - h.a)).toFixed(2)})`; g.beginPath(); g.ellipse(h.x, G + 2, 2 + 8 * h.a, 1 + 2.500 * h.a, 0, Math.PI, 0); g.stroke(); }
+  if (WX.storm && dt) { // alle 2 bis 5 Sekunden ein Einschlag mit ein bis zwei verästelten Blitzen, langsam genug, um nicht zu flackern
+    if (t > WX.next) { const e = G * .74, lines = [], arm = (x, y, end, sp, w) => { const q = [[x, y]]; while (y < end) { y += e / 12; x += (Math.random() - .5) * 52 * small + sp; q.push([x, y]); if (w > 1.5 && Math.random() < .28) arm(x, y, Math.min(end, y + e * (.16 + Math.random() * .2)), (Math.random() < .5 ? -1 : 1) * 20 * small, 1.2); } lines.push([w, q]); };
+      for (let c = Math.random() < .4 ? 2 : 1; c--;) arm(W * (.1 + Math.random() * .8), 0, e * (.75 + Math.random() * .25), 0, 2.600);
+      WX.bolt = { lines, a: 1 }; WX.next = t + 2000 + Math.random() * 3000; }
+    if (WX.bolt) { const a = WX.bolt.a; g.fillStyle = `rgba(226,234,255,${(.18 * a).toFixed(3)})`; g.fillRect(0, 0, W, G); g.lineJoin = 'round';
+      for (const [w, q] of WX.bolt.lines) for (const [m, o] of [[3.500, .2], [1, 1]]) { g.strokeStyle = `rgba(240,244,255,${(o * a).toFixed(2)})`; g.lineWidth = w * m; g.beginPath(); q.forEach((z, n) => n ? g.lineTo(...z) : g.moveTo(...z)); g.stroke(); }
+      if ((WX.bolt.a -= dt * 1.5) <= 0) WX.bolt = null; } }
+  if (dt || !still.matches) WX.raf = requestAnimationFrame(drawWx);
+}
+document.addEventListener('visibilitychange', kickWx);
+new IntersectionObserver(e => { WX.seen = e.at(-1).isIntersecting; kickWx(); }).observe($('sky'));
 function flowsOf(l, car) { // gleiche Aufteilung wie bisher
   const pvW = Math.round(l.pv_production || 0), gridBatW = Math.round(l.grid_to_bat || 0), batHomW = Math.round(l.bat_to_home || 0), gridHomW = Math.round(l.grid_to_home || 0), goeW = car || 0;
   const toHouse = Math.max(0, gridHomW - gridBatW), houseW = Math.max(0, toHouse + batHomW - goeW), batHouseW = Math.min(batHomW, houseW);
@@ -450,7 +529,8 @@ function layout() { // Ausschnitt der Szene und Lage der Schilder
   const H = ground; svg.style.height = H + 'px'; svg.style.top = '0'; svg.style.bottom = 'auto';
   const k = phone ? W / vb[2] : Math.min(W / vb[2], (st.height + 40) / vb[3]);
   const vw = W / k, vh = H / k, x0 = vb[0] + vb[2] / 2 - vw / 2, y0 = 670 - vh;
-  svg.setAttribute('viewBox', `${x0} ${y0} ${vw} ${vh}`); fs = Math.max(16, 13 / k); flowKey = '';
+  svg.setAttribute('viewBox', `${x0} ${y0} ${vw} ${vh}`); $('lines').setAttribute('viewBox', `${x0} ${y0} ${vw} ${vh}`); $('lines').style.height = H + 'px'; fs = Math.max(16, 13 / k); flowKey = ''; const mx = x0 + vw > 1420 ? 1362 : 980, ms = mx > 1000 ? 1.15 : .84; // rechts neben dem Auto, auf schmalen Ansichten vor der Garage
+  $('man').setAttribute('transform', `translate(${mx} 520) scale(${ms})`); WX.mx = (mx - x0) * k; WX.my = (480 - y0) * k; sizeWx(W, H, (520 - y0) * k, k);
   const left = $('stage').getBoundingClientRect().left - box.left, top = st.top - box.top;
   for (const n of NODES) { const c = $('c-' + n.k); c.style.left = Math.max(c.offsetWidth / 2 - left + 8, (n.x - x0) * k - left) + 'px'; c.style.top = (n.y - y0) * k - top + 'px'; }
   if (view) paintFlows(view.s, view.car);
@@ -471,7 +551,7 @@ let live = null, goeW = 0, day24 = [], pos = null, timer = null, priceNow = [], 
 function show() {
   const re = pos != null && day24[pos], l = re ? day24[pos] : live; if (!l) return;
   const t = re ? l.t : utc(l.timestamp).getTime(), car = re ? null : goeW, s = flowsOf(l, car);
-  view = { s, car }; paintSky(re ? t : now().getTime(), !re); paintFlows(s, car);
+  view = { s, car }; setWx(re ? null : weather?.current); paintSky(re ? t : now().getTime(), !re); paintFlows(s, car);
   const d = new Date(t), p = priceAt(t);
   set('e-grid', p ? fx(p.price * 100, 1) + ' ct/kWh' : '– ct/kWh');
   set('say', re ? (iso(d) === iso(now()) ? 'Heute' : 'Gestern') + ' um ' + hm(d) + ' Uhr\nHaus ' + fx(s.houseW, 0) + ' W, Akku ' + fx(s.soc, 0) + ' %' : sentence(s));
