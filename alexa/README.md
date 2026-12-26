@@ -1,6 +1,6 @@
 # Alexa-Skill „Solix"
 
-Zeigt die Energie-Landschaft mit Live-Werten auf einem Echo Show: „Alexa, öffne Solix".
+Zeigt die Energie-Landschaft mit Live-Werten auf einem Echo Show: „Alexa, öffne mein Energiehaus".
 
 - `modell-de-DE.json`: Sprachbefehle, in der Alexa Developer Console unter „JSON Editor" einfügen
 - `dienst/`: Programmteil, läuft als Google-Cloud-Run-Dienst und liest die Werte von der Solix-Seite

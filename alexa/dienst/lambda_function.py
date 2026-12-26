@@ -346,7 +346,7 @@ def lambda_handler(event, context):
     if absicht in ('AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeIntent'):
         return antwort(ende=True)
     if absicht == 'AMAZON.HelpIntent':
-        return antwort('Ich zeige dir, woher dein Strom gerade kommt, wie voll der Akku ist und was Strom kostet. Sag einfach: Alexa, öffne Solix.', True)
+        return antwort('Ich zeige dir, woher dein Strom gerade kommt, wie voll der Akku ist und was Strom kostet. Sag einfach: Alexa, öffne mein Energiehaus.', True)
     if art == WELT + 'UserEvent':
         werte = anfrage.get('arguments') or ['', 0]
         runde = int(werte[1])
