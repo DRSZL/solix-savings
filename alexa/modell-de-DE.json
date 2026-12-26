@@ -1,0 +1,16 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "solix",
+      "intents": [
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "StatusIntent", "slots": [], "samples": ["wie ist der stand", "wie voll ist der akku", "wie voll ist die batterie", "was kostet der strom", "wie hoch ist der strompreis", "zeig mir die übersicht", "aktualisieren"] }
+      ],
+      "types": []
+    }
+  }
+}
