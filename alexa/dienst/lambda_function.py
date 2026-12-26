@@ -302,11 +302,15 @@ def dokument(d, breite, hoehe, runde):
                   text(zahl(wert) + ' W', x + 15, H - 60, 130, 29, k)]
         if zusatz:
             teile.append(text(zusatz, x + 118, H - 51, b - 130, 17, k, '#e3ecf2', '500', rechts=True))
-    folge = [{'type': 'Parallel', 'commands': anim}] if anim else []
+    # Eigene Spuren (sequencer): Befehle auf der Standard-Spur stoppt der Echo bei jeder Beruehrung
+    folge, takt = [{'type': 'Parallel', 'sequencer': 'bewegung', 'commands': anim}] if anim else [], []
     if runde < RUNDEN:
-        folge.append({'type': 'Sequential', 'commands': [{'type': 'Idle', 'delay': TAKT}, {'type': 'SendEvent', 'arguments': ['neu', runde + 1]}]})
+        neu = lambda grund: {'type': 'SendEvent', 'sequencer': grund, 'arguments': [grund, runde + 1, '${environment.animation}']}
+        folge.append({'type': 'Sequential', 'sequencer': 'neu', 'commands': [{'type': 'Idle', 'delay': TAKT}, neu('neu')]})
+        # Rueckfall, falls die Befehle beim Anzeigen gar nicht gestartet sind
+        takt = [{'minimumDelay': TAKT, 'when': '${elapsedTime > %d}' % (TAKT + 4000), 'commands': [neu('takt')]}]
     return {'type': 'APL', 'version': '1.6', 'theme': 'dark', 'settings': {'idleTimeout': TAKT * 3}, 'graphics': grafiken,
-            'onMount': in_breite([{'type': 'Parallel', 'commands': folge}]),
+            'onMount': in_breite(folge), 'handleTick': takt,
             'mainTemplate': {'items': [{'type': 'Frame', 'width': '100vw', 'height': '100vh', 'backgroundColor': f['farben'][0],
                                         'background': {'type': 'linear', 'colorRange': f['farben'], 'inputRange': [0, .5, .85], 'angle': 180},
                                         'item': {'type': 'Container', 'width': '100vw', 'height': '100vh', 'items': in_breite(teile)}}]}}
@@ -344,7 +348,10 @@ def lambda_handler(event, context):
     if absicht == 'AMAZON.HelpIntent':
         return antwort('Ich zeige dir, woher dein Strom gerade kommt, wie voll der Akku ist und was Strom kostet. Sag einfach: Alexa, öffne Solix.', True)
     if art == WELT + 'UserEvent':
-        runde = int((anfrage.get('arguments') or ['', 0])[1])
+        werte = anfrage.get('arguments') or ['', 0]
+        runde = int(werte[1])
+        if runde == 1 or werte[0] != 'neu':
+            print('Aktualisierung:', json.dumps(werte))
     elif art not in ('LaunchRequest', 'IntentRequest'):
         if art == WELT + 'RuntimeError':
             print('Anzeigefehler:', json.dumps(anfrage.get('errors')))
@@ -355,4 +362,7 @@ def lambda_handler(event, context):
     if not schirm:
         return antwort(ansage(d), True)
     b, h = schirm
+    if not runde:
+        geraet = event['context']['System']['device']['supportedInterfaces']['Alexa.Presentation.APL']
+        print('Bildschirm:', b, h, json.dumps(geraet))
     return antwort(None if runde else ansage(d), None, [{'type': WELT + 'RenderDocument', 'token': 'solix', 'document': dokument(d, b, h, runde)}])
