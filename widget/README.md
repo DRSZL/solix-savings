@@ -8,4 +8,8 @@ Kleines Desktop-Fenster mit fünf Seiten: Live, Strompreis, Akku, Heute und Ersp
 2. `adresse.txt` mit der Adresse der Solix-Seite anlegen, zum Beispiel `http://DEINE-ADRESSE:5000`.
 3. `build.cmd` starten, danach `SolixWidget.exe` öffnen.
 
+## Einstellungen
+
+Der Menüknopf oben rechts, ein Rechtsklick auf das Widget oder „Einstellungen“ am Symbol neben der Uhr öffnen die Einstellungsseite im Fenster: Größe, Darstellung (Windows, Hell, Dunkel), Vordergrund und Start mit Windows. Jede Änderung gilt sofort. „Zurück“ oder Escape schließt die Seite.
+
 Programm, DLLs, Adresse und Einstellungen stehen in `.gitignore` und bleiben auf dem Rechner.
