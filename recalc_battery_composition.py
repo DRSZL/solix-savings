@@ -7,20 +7,23 @@ START_DATE = '2026-03-21'
 DEFAULT_INTERVAL = 15
 
 def get_conn():
-    return sqlite3.connect(DB_PATH)
+    return sqlite3.connect(DB_PATH, timeout=60)
 
 def recalc_battery_composition():
     conn = get_conn()
     c = conn.cursor()
     print("=== Rekalkulation battery_composition ===")
-    c.execute("DELETE FROM battery_composition WHERE timestamp >= ?", (START_DATE,))
-    print(f"✓ {c.rowcount} alte Einträge gelöscht")
+    # Erst in eine Zwischentabelle rechnen; die alten Werte bleiben bis zum Schluss erhalten
+    c.execute("DROP TABLE IF EXISTS battery_composition_neu")
+    c.execute('''CREATE TABLE battery_composition_neu (
+        timestamp DATETIME NOT NULL UNIQUE, soc_percent REAL, solar_ratio REAL,
+        solar_kwh_in_bat REAL, netz_kwh_in_bat REAL)''')
     conn.commit()
-    c.execute('''SELECT timestamp, grid_to_bat_w, pv_production_w, total_charging_w,
+    # Eigene Verbindung und zeilenweises Lesen: nicht alle Snapshots in den RAM laden
+    lese_conn = get_conn()
+    snapshots = lese_conn.execute('''SELECT timestamp, grid_to_bat_w, pv_production_w, total_charging_w,
                bat_discharge_w, bat_to_home_w, soc_percent
         FROM anker_snapshots WHERE timestamp >= ? ORDER BY timestamp ASC''', (START_DATE,))
-    snapshots = c.fetchall()
-    print(f"✓ {len(snapshots)} Snapshots geladen")
     solar_kwh_in_bat = netz_kwh_in_bat = 0.0
     prev_ts = None
     inserted = resets = 0
@@ -67,18 +70,33 @@ def recalc_battery_composition():
         batch.append((ts, soc_percent, solar_ratio, solar_kwh_in_bat, netz_kwh_in_bat))
         inserted += 1
         if len(batch) >= 1000:
-            c.executemany('''INSERT OR IGNORE INTO battery_composition
+            c.executemany('''INSERT OR IGNORE INTO battery_composition_neu
                 (timestamp, soc_percent, solar_ratio, solar_kwh_in_bat, netz_kwh_in_bat)
                 VALUES (?, ?, ?, ?, ?)''', batch)
             conn.commit()
             batch = []
             print(f"  ... {inserted} geschrieben", end='\r')
     if batch:
-        c.executemany('''INSERT OR IGNORE INTO battery_composition
+        c.executemany('''INSERT OR IGNORE INTO battery_composition_neu
             (timestamp, soc_percent, solar_ratio, solar_kwh_in_bat, netz_kwh_in_bat)
             VALUES (?, ?, ?, ?, ?)''', batch)
         conn.commit()
-    print(f"\n✓ {inserted} Einträge geschrieben, {resets} SOC-Resets")
+    lese_conn.close()
+    if prev_ts is None:
+        print("⚠ Keine Snapshots gefunden, nichts geändert")
+    else:
+        # Austausch in einer Transaktion: bei einem Abbruch gelten weiter die alten Werte.
+        # Einträge, die der Collector inzwischen geschrieben hat (> prev_ts), bleiben erhalten.
+        with conn:
+            c.execute("DELETE FROM battery_composition WHERE timestamp >= ? AND timestamp <= ?", (START_DATE, prev_ts))
+            print(f"\n✓ {c.rowcount} alte Einträge ersetzt")
+            c.execute('''INSERT OR IGNORE INTO battery_composition
+                (timestamp, soc_percent, solar_ratio, solar_kwh_in_bat, netz_kwh_in_bat)
+                SELECT timestamp, soc_percent, solar_ratio, solar_kwh_in_bat, netz_kwh_in_bat
+                FROM battery_composition_neu ORDER BY timestamp''')
+        print(f"✓ {inserted} Einträge geschrieben, {resets} SOC-Resets")
+    c.execute("DROP TABLE battery_composition_neu")
+    conn.commit()
     conn.close()
 
 def recalc_daily_summary():

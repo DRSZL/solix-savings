@@ -138,17 +138,35 @@ async def collect_goe():
     except Exception as e:
         print(f"❌ Go-e Fehler: {e}")
 
+BACKUPS_BEHALTEN = 8  # je ca. 0,55 GB, die Platte der VM hat 30 GB
+
 def backup_database():
-    import shutil, datetime, glob, os
-    datum = datetime.date.today().strftime('%Y-%m-%d')
-    src = '/home/david_r_szal/solix-savings/data/savings.db'
-    dst = f'/home/david_r_szal/solix-savings/data/backups/savings_{datum}.db'
-    shutil.copy2(src, dst)
-    # Nur die letzten 52 Backups behalten
-    backups = sorted(glob.glob('/home/david_r_szal/solix-savings/data/backups/savings_*.db'))
-    for old_backup in backups[:-52]:
-        os.remove(old_backup)
-    print(f'Backup erstellt: {dst}')
+    import glob, sqlite3
+    from database.db import DB_PATH
+    ordner = os.path.join(os.path.dirname(DB_PATH), 'backups')
+    dst = os.path.join(ordner, f"savings_{datetime.now().strftime('%Y-%m-%d')}.db")
+    tmp = dst + '.tmp'
+    try:
+        os.makedirs(ordner, exist_ok=True)
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        # SQLite-Backup statt Dateikopie: konsistent, auch waehrend der Collector schreibt
+        quelle = sqlite3.connect(DB_PATH, timeout=10)
+        ziel = sqlite3.connect(tmp)
+        try:
+            quelle.backup(ziel)
+        finally:
+            ziel.close()
+            quelle.close()
+        os.replace(tmp, dst)
+        # Alte Backups erst loeschen, wenn das neue vollstaendig ist
+        for alt in sorted(glob.glob(os.path.join(ordner, 'savings_*.db')))[:-BACKUPS_BEHALTEN]:
+            os.remove(alt)
+        print(f'Backup erstellt: {dst}')
+    except Exception as e:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        print(f"❌ Backup Fehler: {e}")
 
 def summarize_yesterday():
     """Berechnet den gestrigen Tag und speichert ihn in daily_summary."""
@@ -178,8 +196,9 @@ async def main():
     scheduler.add_job(collect_anker, 'interval', seconds=int(os.getenv('ANKER_INTERVAL_S', 15)))
     scheduler.add_job(collect_tibber, 'interval', minutes=int(os.getenv('TIBBER_INTERVAL_MIN', 15)))
     scheduler.add_job(collect_goe, 'interval', seconds=int(os.getenv('GOE_INTERVAL_S', 15)))
-    scheduler.add_job(summarize_yesterday, 'cron', hour=0, minute=5)  # täglich 00:05
-    scheduler.add_job(backup_database, 'cron', day_of_week='sun', hour=3, minute=0)  # wöchentlich So 03:00
+    # Ohne misfire_grace_time verwirft APScheduler den Lauf schon bei >1 s Verspaetung
+    scheduler.add_job(summarize_yesterday, 'cron', hour=0, minute=5, misfire_grace_time=6*3600, coalesce=True)  # täglich 00:05
+    scheduler.add_job(backup_database, 'cron', day_of_week='sun', hour=3, minute=0, misfire_grace_time=6*3600, coalesce=True)  # wöchentlich So 03:00
     scheduler.start()
     try:
         await collect_anker()

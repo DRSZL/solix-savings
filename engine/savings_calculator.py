@@ -54,8 +54,10 @@ def calculate_savings(only_date=None):
         idx = bisect.bisect_right(tibber_ts_list, ts) - 1
         return tibber_price_list[idx] if idx >= 0 else None
 
+    # Fenster deckt den Ortstag in Sommerzeit (-2 h) und Winterzeit (+23 h) ab,
+    # der genaue Tag wird unten je Snapshot mit utc_to_local gefiltert.
     c.execute('''SELECT timestamp, power_w FROM goe_snapshots
-                 WHERE timestamp >= datetime(?, '-1 hour') AND timestamp < datetime(?, '+23 hours')
+                 WHERE timestamp >= datetime(?, '-2 hours') AND timestamp < datetime(?, '+23 hours')
                  ORDER BY timestamp ASC''', (target, target))
     goe_rows = c.fetchall()
     goe_ts_list = [r[0] for r in goe_rows]
@@ -66,7 +68,7 @@ def calculate_savings(only_date=None):
 
     c.execute('''SELECT timestamp, solar_kwh_in_bat, netz_kwh_in_bat, solar_ratio
                  FROM battery_composition
-                 WHERE timestamp >= datetime(?, '-1 hour') AND timestamp < datetime(?, '+23 hours')
+                 WHERE timestamp >= datetime(?, '-2 hours') AND timestamp < datetime(?, '+23 hours')
                  ORDER BY timestamp ASC''', (target, target))
     bc_rows = c.fetchall()
     bc_ts_list    = [r[0] for r in bc_rows]
@@ -82,7 +84,7 @@ def calculate_savings(only_date=None):
                  bat_discharge_w, bat_to_home_w, grid_to_home_w,
                  COALESCE(total_charging_w, 0), soc_percent
                  FROM anker_snapshots
-                 WHERE timestamp >= datetime(?, '-1 hour') AND timestamp < datetime(?, '+23 hours')
+                 WHERE timestamp >= datetime(?, '-2 hours') AND timestamp < datetime(?, '+23 hours')
                  ORDER BY timestamp ASC''', (target, target))
     raw_snaps = c.fetchall()
     conn.close()
@@ -94,6 +96,10 @@ def calculate_savings(only_date=None):
     for snap in raw_snaps:
         ts, grid_to_bat_w, pv_production_w, bat_discharge_w, bat_to_home_w, \
             grid_to_home_w, total_charging_w, soc = snap
+
+        day = utc_to_local(ts).strftime('%Y-%m-%d')
+        if day != target:
+            continue
 
         if prev_ts is not None:
             diff = (datetime.fromisoformat(ts) -
@@ -133,7 +139,6 @@ def calculate_savings(only_date=None):
         entladeerloes_snap     = netz_bat_home_kwh * price
         arbitrage_snap         = entladeerloes_snap - ladekosten_snap
 
-        day = utc_to_local(ts).strftime('%Y-%m-%d')
         if day not in daily:
             daily[day] = {
                 "date": day,

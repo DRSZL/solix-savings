@@ -21,7 +21,8 @@ def get_current_price(token):
     response = requests.post(
         "https://api.tibber.com/v1-beta/gql",
         json={"query": query},
-        headers={"Authorization": f"Bearer {token}"}
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=15  # ohne Zeitlimit blockiert eine haengende Antwort alle weiteren Abrufe
     )
     data = response.json()
     sub = data["data"]["viewer"]["homes"][0]["currentSubscription"]
