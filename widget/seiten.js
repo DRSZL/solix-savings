@@ -11,27 +11,27 @@
     return p;
   };
   var css = `
-  html{--t:#fff;--s:#c9d8e2;--m:#dbe6ec;--kf:#0b1a24b8;--bg:linear-gradient(#1f4468,#16262c 72%);--n:#ffffff59;--g:#ffffff2e;--gain:#4cc983;--loss:#f27a72}
-  html.hell{--t:#16242b;--s:#4c5d67;--m:#3a4b55;--kf:#ffffffd9;--bg:linear-gradient(#cfe3f1,#eef3f5 72%);--n:#16242b73;--g:#16242b24;--gain:#1f9a55;--loss:#d2453b}
+  html{--w-t:#fff;--w-s:#c9d8e2;--w-m:#dbe6ec;--w-kf:#0b1a24b8;--w-bg:linear-gradient(#1f4468,#16262c 72%);--w-n:#ffffff59;--w-g:#ffffff2e;--w-gain:#4cc983;--w-loss:#f27a72;--w-u:#16262c}
+  html.hell{--w-t:#16242b;--w-s:#4c5d67;--w-m:#3a4b55;--w-kf:#ffffffd9;--w-bg:linear-gradient(#cfe3f1,#eef3f5 72%);--w-n:#16242b73;--w-g:#16242b24;--w-gain:#1f9a55;--w-loss:#d2453b;--w-u:#eef3f5}
   #wp{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
   #live,.wp{transition:transform .38s cubic-bezier(.3,.7,.2,1),visibility .38s}
-  .wp{position:absolute;inset:0;box-sizing:border-box;padding:13px 30px 12px 16px;display:flex;flex-direction:column;color:var(--t);background:var(--bg);pointer-events:auto;font-variant-numeric:tabular-nums}
+  .wp{position:absolute;inset:0;box-sizing:border-box;padding:13px 30px 12px 16px;display:flex;flex-direction:column;color:var(--w-t);background:var(--w-bg);pointer-events:auto;font-variant-numeric:tabular-nums}
   .wp.off,#live.off{visibility:hidden}
-  .wp h2{margin:0;font-size:13px;font-weight:600;line-height:1.3;color:var(--s);letter-spacing:0}
-  .wp .big{margin:1px 0 0;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.03em}.wp .big small{font-size:14px;font-weight:600;letter-spacing:0;margin-left:5px;color:var(--m)}
-  .wp .say{margin:3px 0 0;font-size:13px;line-height:1.35;color:var(--m);min-height:18px}.wp .say b{color:var(--t)}
+  .wp h2{margin:0;font-size:13px;font-weight:600;line-height:1.3;color:var(--w-s);letter-spacing:0}
+  .wp .big{margin:1px 0 0;font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.03em}.wp .big small{font-size:14px;font-weight:600;letter-spacing:0;margin-left:5px;color:var(--w-m)}
+  .wp .say{margin:3px 0 0;font-size:13px;line-height:1.35;color:var(--w-m);min-height:18px}.wp .say b{color:var(--w-t)}
   .wp .plot{flex:1;min-height:0;margin:8px 0 0;position:relative}.wp .plot svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .wp .plot text{fill:var(--s);font-size:11px}
+  .wp .plot text{fill:var(--w-s);font-size:11px}.wp .plot .jetzt{fill:var(--w-t);font-weight:700}
   .wp .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:9px}
-  .wp .row div{background:var(--kf);border-radius:11px;padding:6px 9px 7px;min-width:0}.wp .row span{display:block;font-size:11px;color:var(--s);white-space:nowrap}.wp .row b{font-size:15px;white-space:nowrap;letter-spacing:-.01em}.wp .row b small{font-size:11px;font-weight:600;margin-left:2px}
-  .wp .bar{height:8px;border-radius:4px;background:var(--g);margin-top:9px;overflow:hidden}.wp .bar i{display:block;height:100%;border-radius:4px;background:var(--gain)}
+  .wp .row div{background:var(--w-kf);border-radius:11px;padding:6px 9px 7px;min-width:0}.wp .row span{display:block;font-size:11px;color:var(--w-s);white-space:nowrap}.wp .row b{font-size:15px;white-space:nowrap;letter-spacing:-.01em}.wp .row b small{font-size:11px;font-weight:600;margin-left:2px}
+  .wp .bar{height:8px;border-radius:4px;background:var(--w-g);margin-top:9px;overflow:hidden}.wp .bar i{display:block;height:100%;border-radius:4px;background:var(--w-gain)}
   #wd{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:98;display:flex;flex-direction:column;padding:4px 0;border-radius:12px 0 0 12px;background:#0b1a2880}
   #wd button{width:20px;height:19px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;outline:none}
   #wd button i{width:7px;height:7px;border-radius:5px;background:#ffffff80;transition:height .25s,background .25s}#wd button:hover i{background:#fff}#wd button:focus-visible i{outline:2px solid #fff;outline-offset:2px}
   #wd button[aria-current=true] i{height:15px;background:#fff}
   @media(prefers-reduced-motion:reduce){#live,.wp,#wd button i{transition:none}}`;
   var LVN = { VERY_CHEAP: 'sehr günstig', CHEAP: 'günstig', NORMAL: 'normal', EXPENSIVE: 'teuer', VERY_EXPENSIVE: 'sehr teuer' }, LVC = { VERY_CHEAP: '#1f9a55', CHEAP: '#4cc983', NORMAL: '#e3ab2b', EXPENSIVE: '#ee6a5f', VERY_EXPENSIVE: '#c93434' };
-  var GAIN = 'var(--gain)', LOSS = 'var(--loss)', WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  var GAIN = 'var(--w-gain)', LOSS = 'var(--w-loss)', WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
   var utc = function (s) { return +new Date(s.replace(' ', 'T') + 'Z'); }, p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   var hm = function (t) { t = new Date(t); return p2(t.getHours()) + ':' + p2(t.getMinutes()); }, iso = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
   var fx = function (v, d) { return v == null || !isFinite(v) ? '–' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−'); };
@@ -41,26 +41,30 @@
   var html = function (i, h, b, s, plot, row) { el[i].innerHTML = '<h2>' + h + '</h2><p class="big">' + b + '</p><p class="say">' + s + '</p>' + plot + (row ? '<div class="row">' + row + '</div>' : ''); };
   var box = function (i) { var p = el[i].querySelector('.plot'); return p && p.clientHeight > 20 ? { p: p, w: p.clientWidth, h: p.clientHeight } : null; };
   // Balken um die Nulllinie: a = [{v, c, t(Hinweis), l(Achse), on}]
-  function bars(i, a, zero, gap) {
+  function bars(i, a, zero, gap, now) { // now = Lage von „Jetzt“ in Balken
     var b = box(i); if (!b) return; var hi = Math.max.apply(null, a.map(function (x) { return x.v; }).concat(0)), lo = Math.min.apply(null, a.map(function (x) { return x.v; }).concat(0));
     if (!zero) lo = 0; var H = b.h - 17, r = hi - lo || 1, y = function (v) { return 2 + (hi - v) / r * (H - 4); }, w = b.w / a.length, s = '';
     a.forEach(function (x, k) { if (x.v == null) return; var t = Math.min(y(x.v), y(0)), h = Math.max(2, Math.abs(y(x.v) - y(0)));
-      s += '<rect data-k="' + k + '" x="' + (k * w + gap / 2).toFixed(1) + '" y="' + t.toFixed(1) + '" width="' + Math.max(1, w - gap).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(4, w / 4).toFixed(1) + '" style="fill:' + x.c + '"/>'; });
-    a.forEach(function (x, k) { if (x.l) s += '<text text-anchor="' + (zero ? 'middle' : 'start') + '" x="' + ((k + (zero ? .5 : 0)) * w).toFixed(1) + '" y="' + (b.h - 3) + '">' + x.l + '</text>'; });
-    s += '<path d="M0 ' + y(0).toFixed(1) + 'H' + b.w + '" style="stroke:var(--n)"/>'; b.p.innerHTML = '<svg>' + s + '</svg>'; hover(i, b, function (px) { var x = a[Math.max(0, Math.min(a.length - 1, Math.floor(px / w)))]; return x && x.t; });
+      s += '<rect data-k="' + k + '" x="' + (k * w + gap / 2).toFixed(1) + '" y="' + t.toFixed(1) + '" width="' + Math.max(1, w - gap).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + Math.min(4, w / 4).toFixed(1) + '" style="fill:' + x.c + (x.past ? ';opacity:.38' : '') + '"/>'; });
+    var nx = now == null ? -99 : Math.max(17, Math.min(b.w - 17, now * w));
+    a.forEach(function (x, k) { if (x.l && (now == null || k * w < nx - 56 || k * w > nx + 22)) s += '<text text-anchor="' + (zero ? 'middle' : 'start') + '" x="' + ((k + (zero ? .5 : 0)) * w).toFixed(1) + '" y="' + (b.h - 3) + '">' + x.l + '</text>'; });
+    s += '<path d="M0 ' + y(0).toFixed(1) + 'H' + b.w + '" style="stroke:var(--w-n)"/>';
+    if (now != null) { var lx = Math.max(5, now * w).toFixed(1); s += '<path d="M' + lx + ' 4V' + H + '" style="stroke:var(--w-u);stroke-width:5"/><path d="M' + lx + ' 4V' + H + '" style="stroke:var(--w-t);stroke-width:2"/><circle cx="' + lx + '" cy="4" r="4" style="fill:var(--w-t);stroke:var(--w-u);stroke-width:1.5"/><text class="jetzt" text-anchor="middle" x="' + nx.toFixed(1) + '" y="' + (b.h - 3) + '">Jetzt</text>'; }
+    b.p.innerHTML = '<svg>' + s + '</svg>'; hover(i, b, function (px) { var x = a[Math.max(0, Math.min(a.length - 1, Math.floor(px / w)))]; return x && x.t; });
   }
   function hover(i, b, f) { var say = el[i].querySelector('.say'), old = say.innerHTML; b.p.onmousemove = function (e) { var t = f(e.clientX - b.p.getBoundingClientRect().left); if (t) say.innerHTML = t; }; b.p.onmouseleave = function () { say.innerHTML = old; }; }
   var wait = function (i, t) { html(i, names[i], '–', t || 'Daten werden geladen …', '', ''); };
 
   function pPrice() {
-    var Q = 9e5, n = Date.now(), a = (D.prices || []).map(function (r) { return { t: utc(r.timestamp), v: r.price * 100, lv: r.level }; }).sort(function (x, y) { return x.t - y.t; }).filter(function (r) { return r.t + Q > n; });
+    var Q = 9e5, n = Date.now(), a = (D.prices || []).map(function (r) { return { t: utc(r.timestamp), v: r.price * 100, lv: r.level }; }).sort(function (x, y) { return x.t - y.t; }), past = a.filter(function (r) { return r.t + Q <= n && r.t > n - 6 * 36e5; });
+    a = a.filter(function (r) { return r.t + Q > n; });
     if (!a.length || a[0].t > n) return wait(1, D.prices ? 'Für jetzt liegt kein Preis vor.' : '');
     var best = null, W = 8; for (var k = 0; k + W <= a.length; k++) { if (a[k + W - 1].t - a[k].t !== (W - 1) * Q) continue; var m = 0; for (var j = 0; j < W; j++) m += a[k + j].v / W; if (!best || m < best.m - 1e-9) best = { m: m, t: a[k].t }; }
     var mx = a.reduce(function (x, y) { return y.v > x.v ? y : x; }), mn = a.reduce(function (x, y) { return y.v < x.v ? y : x; });
     html(1, 'Strompreis jetzt', fx(a[0].v, 1) + '<small>ct/kWh, ' + (LVN[a[0].lv] || '') + '</small>', best ? 'Günstigste 2 Stunden: <b>' + day(best.t) + ' ' + hm(best.t) + ' bis ' + hm(best.t + W * Q) + '</b>, Ø ' + fx(best.m, 1) + ' ct' : '', '<div class="plot"></div>',
       tile('Tiefster, ' + day(mn.t) + ' ' + hm(mn.t), fx(mn.v, 1), 'ct') + tile('Höchster, ' + day(mx.t) + ' ' + hm(mx.t), fx(mx.v, 1), 'ct'));
-    var step = a.length > 80 ? 6 : 3;
-    bars(1, a.map(function (r, k) { var d = new Date(r.t), h = d.getHours(); return { v: r.v, c: LVC[r.lv] || '#a9b2bb', l: d.getMinutes() === 0 && h % step === 0 && k > 0 && k < a.length - 6 ? (h ? h + ' Uhr' : WD[d.getDay()]) : '', t: day(r.t) + ' ' + hm(r.t) + ' Uhr: <b>' + fx(r.v, 1) + ' ct</b>, ' + (LVN[r.lv] || '') }; }), false, a.length > 90 ? .6 : 1);
+    var all = past.concat(a), step = all.length > 80 ? 6 : 3; // die letzten 6 Stunden abgeblendet, danach der Marker „Jetzt“
+    bars(1, all.map(function (r, k) { var d = new Date(r.t), h = d.getHours(); return { v: r.v, past: k < past.length, c: LVC[r.lv] || '#a9b2bb', l: d.getMinutes() === 0 && h % step === 0 && k > 0 && k < all.length - 6 ? (h ? h + ' Uhr' : WD[d.getDay()]) : '', t: day(r.t) + ' ' + hm(r.t) + ' Uhr: <b>' + fx(r.v, 1) + ' ct</b>, ' + (LVN[r.lv] || '') }; }), false, all.length > 90 ? .6 : 1, past.length + (n - a[0].t) / Q);
   }
   function pBat() {
     var a = (D.day || []).map(function (r) { return { t: utc(r.timestamp), v: r.soc }; }).filter(function (r) { return r.v != null && r.t > Date.now() - 864e5; }).sort(function (x, y) { return x.t - y.t; });
@@ -73,7 +77,7 @@
     html(2, 'Akku', fx(L.soc, 0) + '<small>% voll</small>', s, '<div class="plot"></div>', tile('Gespeichert', fx(k, 1), 'von ' + fx(cap, 1) + ' kWh') + tile('Davon Solar', fx(R, 0), '%') + (a.length ? tile('24 h tief / hoch', fx(Math.min.apply(null, a.map(function (r) { return r.v; })), 0) + ' / ' + fx(Math.max.apply(null, a.map(function (r) { return r.v; })), 0), '%') : ''));
     var b = box(2); if (!b || !old || a.length < 2) return; var x0 = a[0].t, x1 = a[a.length - 1].t, H = b.h - 17, X = function (t) { return (t - x0) / (x1 - x0) * b.w; }, Y = function (v) { return 3 + (100 - v) / 100 * (H - 5); }, step = Math.max(1, Math.floor(a.length / 400)), d = '', g = '', last = 0;
     a.forEach(function (r, i) { if (i % step && i !== a.length - 1) return; d += (d && r.t - last < 18e5 ? 'L' : 'M') + X(r.t).toFixed(1) + ' ' + Y(r.v).toFixed(1); last = r.t; });
-    [0, 50, 100].forEach(function (v) { g += '<path d="M0 ' + Y(v) + 'H' + b.w + '" style="stroke:var(--g)"/>'; }); g += '<text x="0" y="' + (Y(100) + 11) + '">100 %</text><text x="0" y="' + (Y(50) + 11) + '">50 %</text>';
+    [0, 50, 100].forEach(function (v) { g += '<path d="M0 ' + Y(v) + 'H' + b.w + '" style="stroke:var(--w-g)"/>'; }); g += '<text x="0" y="' + (Y(100) + 11) + '">100 %</text><text x="0" y="' + (Y(50) + 11) + '">50 %</text>';
     var q = new Date(x0); q.setMinutes(0, 0, 0); for (var t = +q; t < x1; t += 36e5) { var h = new Date(t).getHours(); if (t > x0 && h % 6 === 0 && X(t) < b.w - 34) g += '<text x="' + X(t).toFixed(1) + '" y="' + (b.h - 3) + '">' + (h ? h + ' Uhr' : WD[new Date(t).getDay()]) + '</text>'; }
     b.p.innerHTML = '<svg>' + g + '<path d="' + d + '" fill="none" style="stroke:' + GAIN + '" stroke-width="2.5" stroke-linejoin="round"/></svg>';
     hover(2, b, function (px) { var t = x0 + px / b.w * (x1 - x0), r = a.reduce(function (x, y) { return Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x; }); return day(r.t) === 'heute' ? 'Heute ' + hm(r.t) + ' Uhr: <b>' + fx(r.v, 0) + ' %</b>' : WD[new Date(r.t).getDay()] + ' ' + hm(r.t) + ' Uhr: <b>' + fx(r.v, 0) + ' %</b>'; });
