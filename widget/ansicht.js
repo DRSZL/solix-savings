@@ -11,6 +11,7 @@
   #live h1{font-size:16px!important;line-height:1.17!important;letter-spacing:-.02em!important;min-height:0!important;max-width:190px!important}
   #live .lead>div:first-child{min-width:0;flex:1}#live .lead p{width:284px;max-width:none!important;font-size:12px!important;margin-top:4px!important;line-height:1.35}
   #live.lang .lead p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#live:has(#stale[style*=block]) .lead p{display:none}
+  #flows .ft{display:none}
   #price{display:block!important;width:auto!important;padding:4px 10px 5px!important;border-radius:11px!important;align-self:flex-start;flex:none}
   #price strong{font-size:17px!important;white-space:nowrap}#price strong small{font-size:11px!important;margin-left:3px!important}
   #stale{font-size:12px!important;padding:6px 10px!important;margin-top:8px!important;border-radius:9px!important}
@@ -29,6 +30,28 @@
   #wb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`;
   var send = function (m) { window.chrome.webview.postMessage(m); };
   var panel = function (how) { dispatchEvent(new CustomEvent('solix-einst', { detail: how })); };
+  // Eigener Ausschnitt der Szene: alles vom Mast bis zum Auto passt neben die Seitenpunkte, Sonne und Mond ziehen rechts neben dem Haus durch den freien Himmel.
+  // Die Funktionen der Seite sind von hier aus nicht erreichbar, deshalb werden ihre fertigen Werte nach jeder Änderung angepasst.
+  function szene() {
+    var $ = function (i) { return document.getElementById(i); }, sc = $('scene'), li = $('lines'), box = '';
+    if (!sc || !li || !$('sunG') || !$('moonG') || !$('man')) return;
+    function ausschnitt() {
+      var W = $('live').clientWidth, H = parseFloat(sc.style.height); if (!W || !H) return;
+      var k = W / 1040, boden = H - 150 * W / 950; // Bodenlinie dort lassen, wo die Seite Regen und Schnee auftreffen lässt
+      box = '325 ' + (520 - boden / k).toFixed(1) + ' 1040 ' + (H / k).toFixed(1);
+      [sc, li].forEach(function (e) { if (e.getAttribute('viewBox') !== box) e.setAttribute('viewBox', box); });
+      $('man').style.transform = 'translate(1019px,520px) scale(.9)'; // dort, wohin die Flocken fliegen
+    }
+    function himmel() {
+      [['sunG', 1], ['moonG', 1.45]].forEach(function (x) {
+        var e = $(x[0]), m = /translate\(([-\d.]+)/.exec(e.getAttribute('transform') || ''); if (!m) return;
+        var q = (m[1] - 330) / 1000; e.style.transform = 'translate(' + (985 + q * 240) + 'px,' + (400 - Math.sin(Math.PI * q) * 145) + 'px) scale(' + x[1] + ')';
+      });
+    }
+    new MutationObserver(ausschnitt).observe(sc, { attributes: true, attributeFilter: ['viewBox', 'style'] });
+    var o = new MutationObserver(himmel); [$('sunG'), $('moonG')].forEach(function (e) { o.observe(e, { attributes: true, attributeFilter: ['transform'] }); });
+    ausschnitt(); himmel();
+  }
   function start() {
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
     var b = document.createElement('div'); b.id = 'wb';
@@ -40,7 +63,7 @@
     addEventListener('contextmenu', function (e) { e.preventDefault(); panel('auf'); });
     if (page) { // dreizeilige Überschrift: Zeile darunter kürzen, damit sie nicht auf dem Dach liegt
       var h = document.querySelector('#live h1'); if (h) new ResizeObserver(function () { document.getElementById('live').classList.toggle('lang', h.offsetHeight > 45); }).observe(h);
-      dispatchEvent(new Event('resize'));
+      szene(); dispatchEvent(new Event('resize'));
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
