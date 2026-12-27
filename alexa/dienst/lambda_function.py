@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from adresse import BASIS
 
 TAKT = 25000    # ms bis zur naechsten Aktualisierung (Amazon beendet die Sitzung sonst nach etwa 30 s)
-RUNDEN = 1660   # hoechstens so oft, also rund zwoelf Stunden
+RUNDEN = 34     # hoechstens so oft, danach blendet der Echo die Ansicht aus: rund 15 Minuten
 WELT = 'Alexa.Presentation.APL.'
 FARBE = {'VERY_CHEAP': '#1f9a55', 'CHEAP': '#4cc983', 'NORMAL': '#ffc53d', 'EXPENSIVE': '#ee6a5f', 'VERY_EXPENSIVE': '#c93434'}
 STUFE = {'VERY_CHEAP': 'Sehr günstig', 'CHEAP': 'Günstig', 'NORMAL': 'Normal', 'EXPENSIVE': 'Teuer', 'VERY_EXPENSIVE': 'Sehr teuer'}
@@ -306,7 +306,7 @@ def dokument(d, breite, hoehe, runde):
     folge, takt = [{'type': 'Parallel', 'sequencer': 'bewegung', 'commands': anim}] if anim else [], []
     if runde < RUNDEN:
         neu = lambda grund: {'type': 'SendEvent', 'sequencer': grund, 'arguments': [grund, runde + 1, '${environment.animation}']}
-        folge.append({'type': 'Sequential', 'sequencer': 'neu', 'commands': [{'type': 'Idle', 'delay': TAKT, 'screenLock': True}, neu('neu')]})
+        folge.append({'type': 'Sequential', 'sequencer': 'neu', 'commands': [{'type': 'Idle', 'delay': TAKT}, neu('neu')]})
         # Rueckfall, falls die Befehle beim Anzeigen gar nicht gestartet sind
         takt = [{'minimumDelay': TAKT, 'when': '${elapsedTime > %d}' % (TAKT + 4000), 'commands': [neu('takt')]}]
     return {'type': 'APL', 'version': '1.6', 'theme': 'dark', 'settings': {'idleTimeout': TAKT * 3}, 'graphics': grafiken,
