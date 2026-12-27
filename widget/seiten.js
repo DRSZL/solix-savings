@@ -22,8 +22,8 @@
   .wp .say{margin:3px 0 0;font-size:13px;line-height:1.35;color:var(--w-m);min-height:18px}.wp .say b{color:var(--w-t)}
   .wp .plot{flex:1;min-height:0;margin:8px 0 0;position:relative}.wp .plot svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .wp .plot text{fill:var(--w-s);font-size:11px}.wp .plot .jetzt{fill:var(--w-t);font-weight:700}
-  .wp .row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:9px}
-  .wp .row div{background:var(--w-kf);border-radius:11px;padding:6px 9px 7px;min-width:0}.wp .row span{display:block;font-size:11px;color:var(--w-s);white-space:nowrap}.wp .row b{font-size:15px;white-space:nowrap;letter-spacing:-.01em}.wp .row b small{font-size:11px;font-weight:600;margin-left:2px}
+  .wp .row{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:6px;margin:9px -16px 0 0}
+  .wp .row div{background:var(--w-kf);border-radius:11px;padding:6px 8px 7px;min-width:0}.wp .row span{display:block;font-size:11px;color:var(--w-s);white-space:nowrap}.wp .row b{font-size:15px;white-space:nowrap;letter-spacing:-.01em}.wp .row b small{font-size:11px;font-weight:600;margin-left:2px}
   .wp .bar{height:8px;border-radius:4px;background:var(--w-g);margin-top:9px;overflow:hidden}.wp .bar i{display:block;height:100%;border-radius:4px;background:var(--w-gain)}
   #wd{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:98;display:flex;flex-direction:column;padding:4px 0;border-radius:12px 0 0 12px;background:#0b1a2880}
   #wd button{width:20px;height:19px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;outline:none}
@@ -74,7 +74,7 @@
     else if (L.grid_to_bat > 0) s = 'Lädt mit <b>' + fx(L.grid_to_bat, 0) + ' W</b> aus dem Netz';
     else if (ch > 0) s = 'Solar liefert gerade <b>' + fx(ch, 0) + ' W</b>';
     var old = a.length ? a[0] : null, R = D.ratio && D.ratio.solar_ratio != null ? D.ratio.solar_ratio * 100 : null;
-    html(2, 'Akku', fx(L.soc, 0) + '<small>% voll</small>', s, '<div class="plot"></div>', tile('Gespeichert', fx(k, 1), 'von ' + fx(cap, 1) + ' kWh') + tile('Davon Solar', fx(R, 0), '%') + (a.length ? tile('24 h tief / hoch', fx(Math.min.apply(null, a.map(function (r) { return r.v; })), 0) + ' / ' + fx(Math.max.apply(null, a.map(function (r) { return r.v; })), 0), '%') : ''));
+    html(2, 'Akku', fx(L.soc, 0) + '<small>% voll</small>', s, '<div class="plot"></div>', tile('Gespeichert', fx(k, 1), '/ ' + fx(cap, 1) + ' kWh') + tile('Davon Solar', fx(R, 0), '%') + (a.length ? tile('24 h tief/hoch', fx(Math.min.apply(null, a.map(function (r) { return r.v; })), 0) + ' / ' + fx(Math.max.apply(null, a.map(function (r) { return r.v; })), 0), '%') : ''));
     var b = box(2); if (!b || !old || a.length < 2) return; var x0 = a[0].t, x1 = a[a.length - 1].t, H = b.h - 17, X = function (t) { return (t - x0) / (x1 - x0) * b.w; }, Y = function (v) { return 3 + (100 - v) / 100 * (H - 5); }, step = Math.max(1, Math.floor(a.length / 400)), d = '', g = '', last = 0;
     a.forEach(function (r, i) { if (i % step && i !== a.length - 1) return; d += (d && r.t - last < 18e5 ? 'L' : 'M') + X(r.t).toFixed(1) + ' ' + Y(r.v).toFixed(1); last = r.t; });
     [0, 50, 100].forEach(function (v) { g += '<path d="M0 ' + Y(v) + 'H' + b.w + '" style="stroke:var(--w-g)"/>'; }); g += '<text x="0" y="' + (Y(100) + 11) + '">100 %</text><text x="0" y="' + (Y(50) + 11) + '">50 %</text>';
@@ -95,7 +95,7 @@
     var ks = Object.keys(g).sort().slice(-12), cm = iso(n).slice(0, 7), bm = Object.keys(g).reduce(function (x, y) { return g[y] > g[x] ? y : x; }), s = '', b = D.be, plus = '', first = all.reduce(function (x, y) { return y.date < x ? y.date : x; }, '9999');
     if (b && b.kaufpreis) { var got = b.bereits_amortisiert + b.eigen_gesamt, pc = got / b.kaufpreis * 100, r = b.eigen_pro_tag * 30.44, mo = 1; while (mo <= 600 && mo * r < b.restbetrag) mo++;
       s = '<b>' + fx(got, 0) + ' €</b> von ' + fx(b.kaufpreis, 0) + ' € Kaufpreis zurück (' + fx(pc, 0) + ' %)'; plus = '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, pc)) + '%"></i></div>'; var e = new Date(2026, 2 + mo, 1); b = mo > 600 ? 'über 50 Jahre' : MO[e.getMonth()] + ' ' + e.getFullYear(); } else b = '–';
-    html(4, 'Gespart seit ' + Number(first.slice(8)) + '. ' + MO[first.slice(5, 7) - 1] + ' ' + first.slice(0, 4), fx(sum(all, 'gesamt_ersparnis'), 2) + '<small>€</small>', s, plus + '<div class="plot"></div>', tile('Dieser Monat', sg(g[cm], 2), '€') + tile('Bester: ' + MO[bm.slice(5) - 1] + ' ' + bm.slice(0, 4), sg(g[bm], 2), '€') + tile('Bezahlt ab etwa', b, ''));
+    html(4, 'Gespart seit ' + Number(first.slice(8)) + '. ' + MO[first.slice(5, 7) - 1] + ' ' + first.slice(0, 4), fx(sum(all, 'gesamt_ersparnis'), 2) + '<small>€</small>', s, plus + '<div class="plot"></div>', tile('Dieser Monat', sg(g[cm], 2), '€') + tile('Bester: ' + MO[bm.slice(5) - 1] + ' ' + bm.slice(2, 4), sg(g[bm], 2), '€') + tile('Bezahlt ab ca.', b, ''));
     bars(4, ks.map(function (k) { var v = g[k]; return { v: v, c: v < 0 ? LOSS : GAIN, l: MO[k.slice(5) - 1], t: MO[k.slice(5) - 1] + ' ' + k.slice(0, 4) + ': <b>' + sg(v, 2) + ' €</b>' }; }), true, 8);
   }
   function draw() { if (!el[1]) return; [pPrice, pBat, pToday, pAll].forEach(function (f, i) { if (el[i + 1].querySelector('.plot:hover')) return; try { f(); } catch (e) { console.error('Widget-Seite:', e); wait(i + 1, 'Diese Daten kann ich gerade nicht anzeigen.'); } }); }

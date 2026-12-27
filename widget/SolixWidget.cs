@@ -32,7 +32,8 @@ class Widget : Form {
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
   [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
   const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "SolixWidget";
-  const int BaseW = 420, BaseH = 310;
+  const int BaseW = 312, BaseH = 340; // Breite und Stufen wie im Frame-TV-Widget
+  static readonly string[] Sizes = { "0.88", "1", "1.2" };
   readonly string dir = AppDomain.CurrentDomain.BaseDirectory;
   readonly Dictionary<string, string> cfg = new Dictionary<string, string>();
   readonly WebView2 web = new WebView2();
@@ -50,6 +51,7 @@ class Widget : Form {
     using (var g = Graphics.FromHwnd(IntPtr.Zero)) dpi = g.DpiX / 96f;
     Text = "Solix-Widget"; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None;
     BackColor = Color.FromArgb(22, 38, 44); TopMost = Get("vordergrund", "1") == "1"; Icon = MakeIcon();
+    if (Array.IndexOf(Sizes, Get("groesse", "1")) < 0) cfg["groesse"] = "1";
     SetSize(Get("groesse", "1")); Place();
     web.Dock = DockStyle.Fill; web.DefaultBackgroundColor = BackColor; Controls.Add(web);
     tray.Icon = Icon; tray.Text = "Solix-Widget"; tray.Visible = true; tray.ContextMenuStrip = menu;
@@ -86,11 +88,11 @@ class Widget : Form {
     else if (m == "autostart") { try { AutoStart = !AutoStart; } catch { } Tell(); }
     else if (m == "page") OpenPage();
     else if (m == "hide") Toggle();
-    else if (m != null && m.StartsWith("groesse=")) { Set("groesse", m.Substring(8)); SetSize(m.Substring(8)); web.ZoomFactor = zoom; Place(); SavePos(); Tell(); }
+    else if (m != null && m.StartsWith("groesse=") && Array.IndexOf(Sizes, m.Substring(8)) >= 0) { Set("groesse", m.Substring(8)); SetSize(m.Substring(8)); web.ZoomFactor = zoom; Place(); SavePos(); Tell(); }
     else if (m == "thema=Windows" || m == "thema=Hell" || m == "thema=Dunkel") { Set("thema", m.Substring(6)); Tell(); }
   }
   void Tell() { // Stand der Einstellungen an die Anzeige; alle Werte stammen aus festen Listen
-    if (!loaded) return; string t = Get("thema", "Dunkel"), g = Get("groesse", "1"); if (Array.IndexOf(new[] { "0.85", "1", "1.35" }, g) < 0) g = "1";
+    if (!loaded) return; string t = Get("thema", "Dunkel"), g = Get("groesse", "1"); if (Array.IndexOf(Sizes, g) < 0) g = "1";
     if (t != "Windows" && t != "Hell") t = "Dunkel";
     web.CoreWebView2.PostWebMessageAsJson("{\"groesse\":\"" + g + "\",\"thema\":\"" + t + "\",\"hell\":\"" + (t == "Hell" || t == "Windows" && WindowsLight ? 1 : 0) + "\",\"vordergrund\":\"" + (TopMost ? 1 : 0) + "\",\"autostart\":\"" + (AutoStart ? 1 : 0) + "\"}");
   }

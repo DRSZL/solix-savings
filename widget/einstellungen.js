@@ -10,11 +10,10 @@
   html.einst #we{opacity:1;visibility:visible}
   #we *{box-sizing:border-box}#we button{font:inherit;color:inherit;border:0;margin:0;background:none;cursor:pointer;letter-spacing:0}
   #we button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
-  #we header{display:flex;align-items:center;gap:12px;height:31px;font-size:14px}
+  #we header{display:flex;align-items:center;gap:10px;height:31px;font-size:13px}
   #we .pill{height:26px;padding:0 13px;border-radius:13px;background:var(--ab);color:var(--a);font-size:12px;white-space:nowrap}#we .pill:hover{filter:brightness(1.12)}
   #we .card{background:var(--k);border-radius:14px;padding:0 14px}
-  #we .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-block:9px 12px}
-  #we .seg{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px;padding:3px;border-radius:9px;background:var(--r)}
+  #we .seg{display:grid;grid-template-columns:repeat(3,1fr);flex:none;width:180px;padding:3px;border-radius:9px;background:var(--r)}
   #we .seg button{height:23px;padding:0;border-radius:7px;font-size:12px;font-weight:500;color:var(--s)}#we .seg button:hover{color:var(--t)}
   #we .seg button[aria-checked=true]{background:var(--h);color:var(--t);font-weight:600}
   #we .zeile{display:flex;align-items:center;justify-content:space-between;width:100%;height:42px;padding:0;text-align:left}
@@ -24,7 +23,7 @@
   #we .zeile[aria-checked=true] i{background:var(--an)}#we .zeile[aria-checked=true] i::after{left:18px}
   #we p{margin:0;padding:0 2px;font-size:11px;line-height:1.35;font-weight:400;color:var(--s)}
   @media(prefers-reduced-motion:reduce){#we,#we i,#we i::after{transition:none!important}}`;
-  var seg = function (key, title, list) { return '<div><div id="we-' + key + '">' + title + '</div><div class="seg" role="radiogroup" aria-labelledby="we-' + key + '">' + list.map(function (x) { return '<button role="radio" data-k="' + key + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
+  var seg = function (key, title, list) { return '<div class="zeile"><div id="we-' + key + '">' + title + '</div><div class="seg" role="radiogroup" aria-labelledby="we-' + key + '">' + list.map(function (x) { return '<button role="radio" data-k="' + key + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
   var sw = function (key, title) { return '<button class="zeile" role="switch" data-k="' + key + '">' + title + '<i></i></button>'; };
   function open(on) {
     if (!el || root.classList.contains('einst') === on) return;
@@ -41,7 +40,7 @@
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
     el = document.createElement('section'); el.id = 'we'; el.tabIndex = -1; el.setAttribute('aria-label', 'Einstellungen');
     el.innerHTML = '<header><button class="pill" data-do="back">Zurück</button><span>Einstellungen</span></header>' +
-      '<div class="card two">' + seg('groesse', 'Größe', [['0.85', 'Klein'], ['1', 'Normal'], ['1.35', 'Groß']]) + seg('thema', 'Darstellung', [['Windows', 'Windows'], ['Hell', 'Hell'], ['Dunkel', 'Dunkel']]) + '</div>' +
+      '<div class="card">' + seg('groesse', 'Größe', [['0.88', 'Klein'], ['1', 'Normal'], ['1.2', 'Groß']]) + seg('thema', 'Darstellung', [['Windows', 'Windows'], ['Hell', 'Hell'], ['Dunkel', 'Dunkel']]) + '</div>' +
       '<div class="card">' + sw('vordergrund', 'Immer im Vordergrund') + sw('autostart', 'Mit Windows starten') +
       '<div class="zeile"><span>Ganze Seite<small>Öffnet das Dashboard im Browser</small></span><button class="pill" data-do="page">Öffnen</button></div></div>' +
       '<p>Zum Verschieben an einer freien Stelle ziehen. Beenden: Rechtsklick auf das Symbol neben der Uhr.</p>';
