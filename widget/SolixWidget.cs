@@ -1,5 +1,5 @@
 // Solix-Widget: kleines rahmenloses Fenster, das die Dashboard-Seite kompakt anzeigt (WebView2).
-// Bauen: build.cmd. Die Adresse der Seite steht in adresse.txt neben der EXE.
+// Bauen: build.cmd (nimmt die drei js-Dateien mit in die EXE auf). Die Adresse der Seite steht in adresse.txt neben der EXE.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -39,7 +39,7 @@ class Widget : Form {
   readonly NotifyIcon tray = new NotifyIcon();
   readonly System.Windows.Forms.Timer retry = new System.Windows.Forms.Timer();
   readonly ContextMenuStrip menu = new ContextMenuStrip();
-  readonly Uri home; readonly float dpi; double zoom = 1; bool loaded;
+  readonly Uri home; readonly float dpi; double zoom = 1; bool loaded, openSettings;
 
   public Widget() {
     var f = Path.Combine(dir, "adresse.txt");
@@ -57,6 +57,8 @@ class Widget : Form {
     menu.Opening += delegate { FillMenu(); }; FillMenu();
     retry.Interval = 30000; retry.Tick += delegate { retry.Stop(); web.CoreWebView2.Navigate(home.ToString()); };
     Load += delegate { Init(); };
+    UserPreferenceChangedEventHandler look = delegate { try { BeginInvoke((Action)Tell); } catch { } }; SystemEvents.UserPreferenceChanged += look; // Windows hell oder dunkel
+    FormClosed += delegate { SystemEvents.UserPreferenceChanged -= look; };
     FormClosing += delegate { SavePos(); tray.Visible = false; };
   }
   protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80; return c; } } // nicht in Alt+Tab
@@ -67,7 +69,7 @@ class Widget : Form {
       var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SolixWidget");
       await web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, data, null));
       var c = web.CoreWebView2; c.Settings.AreDevToolsEnabled = false; c.Settings.AreDefaultContextMenusEnabled = false; c.Settings.IsStatusBarEnabled = false; c.Settings.IsZoomControlEnabled = false; c.Settings.AreBrowserAcceleratorKeysEnabled = false;
-      foreach (var js in new[] { "ansicht.js", "seiten.js" }) await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(dir, js), Encoding.UTF8));
+      foreach (var js in new[] { "ansicht.js", "seiten.js", "einstellungen.js" }) using (var r = new StreamReader(typeof(Widget).Assembly.GetManifestResourceStream(js), Encoding.UTF8)) await c.AddScriptToExecuteOnDocumentCreatedAsync(r.ReadToEnd());
       c.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e) { string m = null; try { m = e.TryGetWebMessageAsString(); } catch { } OnMessage(m); };
       c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs e) { Uri u; if (Uri.TryCreate(e.Uri, UriKind.Absolute, out u) && u.Scheme != "data" && u.Authority != home.Authority) e.Cancel = true; };
       c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
@@ -79,33 +81,36 @@ class Widget : Form {
   }
   void OnMessage(string m) {
     if (m == "drag") { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); SavePos(); }
-    else if (m == "ready") { loaded = true; TellPin(); }
-    else if (m == "pin") Pin();
+    else if (m == "ready") { loaded = true; Tell(); if (openSettings) { openSettings = false; web.CoreWebView2.PostWebMessageAsString("einst"); } }
+    else if (m == "vordergrund") { TopMost = !TopMost; Set("vordergrund", TopMost ? "1" : "0"); Tell(); }
+    else if (m == "autostart") { try { AutoStart = !AutoStart; } catch { } Tell(); }
     else if (m == "page") OpenPage();
-    else if (m == "menu") { FillMenu(); menu.Show(Cursor.Position); }
     else if (m == "hide") Toggle();
+    else if (m != null && m.StartsWith("groesse=")) { Set("groesse", m.Substring(8)); SetSize(m.Substring(8)); web.ZoomFactor = zoom; Place(); SavePos(); Tell(); }
+    else if (m == "thema=Windows" || m == "thema=Hell" || m == "thema=Dunkel") { Set("thema", m.Substring(6)); Tell(); }
   }
-  void Pin() { TopMost = !TopMost; Set("vordergrund", TopMost ? "1" : "0"); TellPin(); }
-  void TellPin() { if (loaded) web.CoreWebView2.PostWebMessageAsString(TopMost ? "pin1" : "pin0"); }
+  void Tell() { // Stand der Einstellungen an die Anzeige; alle Werte stammen aus festen Listen
+    if (!loaded) return; string t = Get("thema", "Dunkel"), g = Get("groesse", "1"); if (Array.IndexOf(new[] { "0.85", "1", "1.35" }, g) < 0) g = "1";
+    if (t != "Windows" && t != "Hell") t = "Dunkel";
+    web.CoreWebView2.PostWebMessageAsJson("{\"groesse\":\"" + g + "\",\"thema\":\"" + t + "\",\"hell\":\"" + (t == "Hell" || t == "Windows" && WindowsLight ? 1 : 0) + "\",\"vordergrund\":\"" + (TopMost ? 1 : 0) + "\",\"autostart\":\"" + (AutoStart ? 1 : 0) + "\"}");
+  }
+  static bool WindowsLight { get { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && k.GetValue("AppsUseLightTheme") is int && (int)k.GetValue("AppsUseLightTheme") == 1; } }
+  void OpenSettings() { Reveal(); if (loaded) web.CoreWebView2.PostWebMessageAsString("einst"); else openSettings = true; }
   void OpenPage() { Process.Start(new ProcessStartInfo(home.ToString()) { UseShellExecute = true }); }
   public void Reveal() { Show(); Activate(); }
   void Toggle() { if (Visible) Hide(); else { Show(); Activate(); } }
 
   void FillMenu() {
     menu.Items.Clear();
-    Item(Visible ? "Ausblenden" : "Anzeigen", false, Toggle); Item("Ganze Seite öffnen", false, OpenPage); menu.Items.Add(new ToolStripSeparator());
-    Item("Immer im Vordergrund", TopMost, Pin); Item("Mit Windows starten", AutoStart, delegate { AutoStart = !AutoStart; });
-    var g = new ToolStripMenuItem("Größe"); string cur = Get("groesse", "1");
-    foreach (var p in new[] { new[] { "0.85", "Klein" }, new[] { "1", "Mittel" }, new[] { "1.35", "Groß" } }) { var q = p; var i = new ToolStripMenuItem(q[1]) { Checked = q[0] == cur }; i.Click += delegate { Set("groesse", q[0]); SetSize(q[0]); web.ZoomFactor = zoom; Place(); }; g.DropDownItems.Add(i); }
-    menu.Items.Add(g); menu.Items.Add(new ToolStripSeparator()); Item("Beenden", false, Close);
+    Item(Visible ? "Ausblenden" : "Anzeigen", Toggle); Item("Einstellungen", OpenSettings); menu.Items.Add(new ToolStripSeparator()); Item("Beenden", Close);
   }
-  void Item(string t, bool on, Action a) { var i = new ToolStripMenuItem(t) { Checked = on }; i.Click += delegate { a(); }; menu.Items.Add(i); }
+  void Item(string t, Action a) { var i = new ToolStripMenuItem(t); i.Click += delegate { a(); }; menu.Items.Add(i); }
   bool AutoStart {
     get { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue(RunName) as string == "\"" + Application.ExecutablePath + "\""; }
     set { using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (value) k.SetValue(RunName, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(RunName, false); } }
   }
 
-  void SetSize(string z) { if (!double.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out zoom) || zoom < .5 || zoom > 3) zoom = 1; var r = new Point(Right, Bottom); Size = new Size((int)(BaseW * zoom * dpi), (int)(BaseH * zoom * dpi)); if (IsHandleCreated) { Location = new Point(r.X - Width, r.Y - Height); SavePos(); } }
+  void SetSize(string z) { if (!double.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out zoom) || zoom < .5 || zoom > 3) zoom = 1; var r = new Point(Right, Top); Size = new Size((int)(BaseW * zoom * dpi), (int)(BaseH * zoom * dpi)); if (IsHandleCreated) { Location = new Point(r.X - Width, r.Y); SavePos(); } }
   void Place() { // gespeicherte Position, sonst unten rechts; immer ganz sichtbar
     int x, y; var d = Screen.PrimaryScreen.WorkingArea; int gap = (int)(16 * dpi);
     var p = int.TryParse(Get("x", ""), out x) & int.TryParse(Get("y", ""), out y) ? new Point(x, y) : new Point(d.Right - Width - gap, d.Bottom - Height - gap);
