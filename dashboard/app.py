@@ -531,6 +531,7 @@ def api_anomalies():
 
     # ── Log: neue Anomalien eintragen, gelöste auto-resolven ──────
     active_types = {d[0] for d in detected}
+    c.execute('BEGIN IMMEDIATE')  # gleichzeitige Aufrufe sollen nicht doppelt eintragen
 
     for typ, sev, title, desc, action in detected:
         # Bereits offener Eintrag, oder dieselbe Störung in den letzten 24 h von Hand erledigt?
