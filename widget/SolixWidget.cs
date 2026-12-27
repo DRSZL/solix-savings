@@ -60,7 +60,8 @@ class Widget : Form {
     retry.Interval = 30000; retry.Tick += delegate { retry.Stop(); web.CoreWebView2.Navigate(home.ToString()); };
     Load += delegate { Init(); };
     UserPreferenceChangedEventHandler look = delegate { try { BeginInvoke((Action)Tell); } catch { } }; SystemEvents.UserPreferenceChanged += look; // Windows hell oder dunkel
-    FormClosed += delegate { SystemEvents.UserPreferenceChanged -= look; };
+    EventHandler moved = delegate { try { BeginInvoke((Action)Place); } catch { } }; SystemEvents.DisplaySettingsChanged += moved; // anderer Bildschirm oder andere Auflösung
+    FormClosed += delegate { SystemEvents.UserPreferenceChanged -= look; SystemEvents.DisplaySettingsChanged -= moved; };
     FormClosing += delegate { SavePos(); tray.Visible = false; };
   }
   protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x80; return c; } } // nicht in Alt+Tab
@@ -104,7 +105,7 @@ class Widget : Form {
 
   void FillMenu() {
     menu.Items.Clear();
-    Item(Visible ? "Ausblenden" : "Anzeigen", Toggle); Item("Einstellungen", OpenSettings); menu.Items.Add(new ToolStripSeparator()); Item("Beenden", Close);
+    Item(Visible ? "Ausblenden" : "Anzeigen", Toggle); Item("Einstellungen", OpenSettings); Item("Standardposition", ToStandard); menu.Items.Add(new ToolStripSeparator()); Item("Beenden", Close);
   }
   void Item(string t, Action a) { var i = new ToolStripMenuItem(t); i.Click += delegate { a(); }; menu.Items.Add(i); }
   bool AutoStart {
@@ -112,16 +113,21 @@ class Widget : Form {
     set { using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (value) k.SetValue(RunName, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(RunName, false); } }
   }
 
-  void SetSize(string z) { if (!double.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out zoom) || zoom < .5 || zoom > 3) zoom = 1; var r = new Point(Right, Top); Size = new Size((int)(BaseW * zoom * dpi), (int)(BaseH * zoom * dpi)); if (IsHandleCreated) { Location = new Point(r.X - Width, r.Y); SavePos(); } }
-  void Place() { // gespeicherte Position, sonst unten rechts; immer ganz sichtbar
-    int x, y; var d = Screen.PrimaryScreen.WorkingArea; int gap = (int)(16 * dpi);
-    var p = int.TryParse(Get("x", ""), out x) & int.TryParse(Get("y", ""), out y) ? new Point(x, y) : new Point(d.Right - Width - gap, d.Bottom - Height - gap);
+  void SetSize(string z) { if (!double.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out zoom) || zoom < .5 || zoom > 3) zoom = 1; var r = new Point(Right, Bottom); Size = new Size((int)Math.Round(BaseW * zoom * dpi), (int)Math.Round(BaseH * zoom * dpi)); if (IsHandleCreated) { Location = new Point(r.X - Width, r.Y - Height); SavePos(); } }
+  Point Standard { get { var d = Screen.PrimaryScreen.WorkingArea; int gap = (int)Math.Round(8 * dpi); return new Point(d.Right - Width - gap, d.Bottom - Height - gap); } } // unten rechts, gleicher Abstand wie das Frame-TV-Widget oben rechts
+  void ToStandard() { Reveal(); Location = Standard; SavePos(); }
+  void Place() { // gespeicherte Position, sonst Standardposition; immer ganz sichtbar
+    int x, y;
+    var p = int.TryParse(Get("x", ""), out x) & int.TryParse(Get("y", ""), out y) ? new Point(x, y) : Standard;
     var a = Screen.FromRectangle(new Rectangle(p, Size)).WorkingArea; Location = new Point(Math.Max(a.Left, Math.Min(p.X, a.Right - Width)), Math.Max(a.Top, Math.Min(p.Y, a.Bottom - Height)));
   }
-  void SavePos() { cfg["x"] = Left.ToString(); Set("y", Top.ToString()); }
+  void SavePos() { // die Standardposition wird nicht gespeichert, damit sie auch nach einem Bildschirmwechsel stimmt
+    if (Location == Standard) { cfg.Remove("x"); cfg.Remove("y"); } else { cfg["x"] = Left.ToString(); cfg["y"] = Top.ToString(); } Save();
+  }
   string CfgFile { get { return Path.Combine(dir, "einstellungen.txt"); } }
   string Get(string k, string d) { string v; return cfg.TryGetValue(k, out v) ? v : d; }
-  void Set(string k, string v) { cfg[k] = v; var l = new List<string>(); foreach (var p in cfg) l.Add(p.Key + "=" + p.Value); try { File.WriteAllLines(CfgFile, l.ToArray()); } catch { } }
+  void Set(string k, string v) { cfg[k] = v; Save(); }
+  void Save() { var l = new List<string>(); foreach (var p in cfg) l.Add(p.Key + "=" + p.Value); try { File.WriteAllLines(CfgFile, l.ToArray()); } catch { } }
 
   static Icon MakeIcon() {
     using (var b = new Bitmap(32, 32)) { using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.FillEllipse(new SolidBrush(Color.FromArgb(18, 58, 99)), 0, 0, 31, 31); g.FillEllipse(new SolidBrush(Color.FromArgb(255, 197, 61)), 8, 8, 15, 15); } return Icon.FromHandle(b.GetHicon()); }

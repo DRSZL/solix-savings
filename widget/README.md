@@ -12,4 +12,6 @@ Kleines Desktop-Fenster mit fünf Seiten: Live, Strompreis, Akku, Heute und Ersp
 
 Der Menüknopf oben rechts, ein Rechtsklick auf das Widget oder „Einstellungen“ am Symbol neben der Uhr öffnen die Einstellungsseite im Fenster: Größe, Darstellung (Windows, Hell, Dunkel), Vordergrund und Start mit Windows. Jede Änderung gilt sofort. „Zurück“ oder Escape schließt die Seite.
 
+Ohne eigene Position steht das Widget unten rechts auf dem Hauptbildschirm. „Standardposition“ im Menü des Symbols neben der Uhr setzt es dorthin zurück.
+
 Programm, DLLs, Adresse und Einstellungen stehen in `.gitignore` und bleiben auf dem Rechner.
