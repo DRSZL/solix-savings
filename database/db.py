@@ -72,7 +72,19 @@ def init_db():
         netz_to_bat_kwh REAL DEFAULT 0,
         solar_pv_kwh REAL DEFAULT 0
     )''')
-    
+
+    c.execute('''CREATE TABLE IF NOT EXISTS anker_live_cache (
+        id INTEGER PRIMARY KEY,
+        timestamp DATETIME NOT NULL,
+        anker_total_eur REAL DEFAULT 0,
+        aiems_total_eur REAL DEFAULT 0
+    )''')
+    conn.commit()
+    # Diese Tabellen muessen vor ihren Indizes existieren
+    init_battery_composition()
+    init_goe()
+    init_pv_forecast()
+
     c.execute('CREATE INDEX IF NOT EXISTS idx_anker_ts       ON anker_snapshots(timestamp)')
     c.execute('CREATE INDEX IF NOT EXISTS idx_tibber_ts      ON tibber_prices(timestamp)')
     c.execute('CREATE INDEX IF NOT EXISTS idx_daily_date     ON daily_summary(date)')
@@ -104,9 +116,6 @@ def save_price(timestamp, price, level):
         VALUES (?, ?, ?)''', (timestamp, price, level))
     conn.commit()
     conn.close()
-
-if __name__ == "__main__":
-    init_db()
 
 def init_baseline():
     """Erstellt die Baseline-Tabelle falls nicht vorhanden."""
@@ -348,3 +357,6 @@ def save_goe_baseline(total_kwh):
         (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), total_kwh))
     conn.commit()
     conn.close()
+
+if __name__ == "__main__":
+    init_db()

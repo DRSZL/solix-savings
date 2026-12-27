@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.expanduser('~/solix-savings'))
 from database.db import get_connection, get_baseline, get_goe_baseline, init_anomaly_log
 init_anomaly_log()
 from collector.weather_client import get_current_weather, get_forecast
-from engine.savings_calculator import calculate_savings, get_stats
+from engine.savings_calculator import calculate_savings, get_stats, utc_to_local
+from engine.ortszeit import utc_offset_h, tag_grenzen, sql_ortszeit
 from dotenv import load_dotenv
 load_dotenv(os.path.expanduser('~/solix-savings/config.env'))
 app = Flask(__name__)
@@ -253,12 +254,11 @@ def api_pv_today():
     else:
         from datetime import datetime, timezone, timedelta
         now_utc = datetime.now(timezone.utc)
-        offset_h = 2 if 3 <= now_utc.month <= 10 else 1
-        local_today = (now_utc + timedelta(hours=offset_h)).strftime('%Y-%m-%d')
-        c.execute(f'''SELECT timestamp, pv1_w, pv2_w, pv3_w, pv4_w
+        local_today = (now_utc + timedelta(hours=utc_offset_h(now_utc))).strftime('%Y-%m-%d')
+        c.execute('''SELECT timestamp, pv1_w, pv2_w, pv3_w, pv4_w
                      FROM anker_snapshots
-                     WHERE timestamp >= datetime(?, '-{offset_h} hours')
-                     ORDER BY timestamp ASC''', (local_today,))
+                     WHERE timestamp >= ?
+                     ORDER BY timestamp ASC''', (tag_grenzen(local_today)[0],))
     rows = c.fetchall()
     conn.close()
     return jsonify([{"timestamp": r[0], "pv1": r[1], "pv2": r[2],
@@ -470,7 +470,7 @@ def api_bat_composition():
 @app.route('/api/anomalies')
 def api_anomalies():
     from database.db import get_connection as _gc
-    from datetime import datetime as _dt
+    from datetime import datetime as _dt, timedelta as _td
     conn = _gc()
     c = conn.cursor()
     now = _dt.utcnow()
@@ -520,15 +520,25 @@ def api_anomalies():
             f"battery_composition zeigt 0% obwohl SOC bei ~{int(row[1] or 0)}%. Möglicher API-Glitch ({row[0][5:16]}).",
             "python3 recalc_battery_composition.py"))
 
+    # 4. Wallbox liefert keine Daten
+    c.execute('SELECT MAX(timestamp) FROM goe_snapshots')
+    row = c.fetchone()
+    if row and row[0] and (now - _dt.fromisoformat(row[0])).total_seconds() / 60 > 30:
+        detected.append(("goe_gap", "warn",
+            "Wallbox liefert keine Daten",
+            f"Letzter Wert: {utc_to_local(row[0]).strftime('%d.%m. %H:%M')} Uhr. Autoladen zählt so lange als Hausverbrauch.",
+            None))
+
     # ── Log: neue Anomalien eintragen, gelöste auto-resolven ──────
     active_types = {d[0] for d in detected}
 
     for typ, sev, title, desc, action in detected:
-        # Bereits offener Eintrag, oder innerhalb der letzten 60 Min manuell resolved?
+        # Bereits offener Eintrag, oder dieselbe Störung in den letzten 24 h von Hand erledigt?
+        # (acknowledged_at wird unten gelöscht, sobald die Störung vorbei ist)
         c.execute('''SELECT id FROM anomaly_log
                      WHERE type = ?
-                       AND (resolved_at IS NULL OR resolved_at > datetime('now', '-24 hours'))
-                     ORDER BY detected_at DESC LIMIT 1''', (typ,))
+                       AND (resolved_at IS NULL OR (acknowledged_at IS NOT NULL AND resolved_at > ?))
+                     ORDER BY detected_at DESC LIMIT 1''', (typ, (now - _td(hours=24)).isoformat()))
         if not c.fetchone():
             c.execute('''INSERT INTO anomaly_log (type, severity, title, details, action, detected_at)
                          VALUES (?, ?, ?, ?, ?, ?)''',
@@ -541,6 +551,12 @@ def api_anomalies():
             c.execute('''UPDATE anomaly_log SET resolved_at = ?
                          WHERE id = ? AND resolved_at IS NULL''',
                       (now.isoformat(), log_id))
+
+    # Störung vorbei: tritt sie erneut auf, soll sie sofort wieder gemeldet werden
+    c.execute('SELECT id, type FROM anomaly_log WHERE resolved_at IS NOT NULL AND acknowledged_at IS NOT NULL')
+    for log_id, typ in c.fetchall():
+        if typ not in active_types:
+            c.execute('UPDATE anomaly_log SET acknowledged_at = NULL WHERE id = ?', (log_id,))
 
     conn.commit()
 
@@ -585,8 +601,9 @@ def api_anomaly_resolve(anom_id):
     from database.db import get_connection as _gc
     from datetime import datetime as _dt
     conn = _gc()
-    conn.execute('UPDATE anomaly_log SET resolved_at = ? WHERE id = ?',
-                 (_dt.utcnow().isoformat(), anom_id))
+    jetzt = _dt.utcnow().isoformat()
+    conn.execute('UPDATE anomaly_log SET resolved_at = ?, acknowledged_at = COALESCE(acknowledged_at, ?) WHERE id = ?',
+                 (jetzt, jetzt, anom_id))
     conn.commit(); conn.close()
     return jsonify({"ok": True})
 
@@ -601,38 +618,39 @@ def api_day_detail():
         dt = _dt.strptime(date, '%Y-%m-%d')
     except ValueError:
         return jsonify({"error": "invalid date"}), 400
-    offset_h = 2 if 3 <= dt.month <= 10 else 1
+    ortszeit = sql_ortszeit(dt.year)
+    grenzen = tag_grenzen(date)
     conn = get_connection()
     c = conn.cursor()
     c.execute(f'''
         SELECT
-            CAST(strftime('%H', datetime(timestamp, '+{offset_h} hours')) AS INTEGER) AS hour,
+            CAST(strftime('%H', {ortszeit}) AS INTEGER) AS hour,
             AVG(pv1_w + pv2_w + pv3_w + pv4_w) AS avg_pv_w,
-            AVG(grid_to_home_w + bat_to_home_w)  AS avg_home_w,
+            AVG(MAX(grid_to_home_w - grid_to_bat_w, 0) + bat_to_home_w) AS avg_home_w,  -- ohne Netzladung des Akkus
             AVG(bat_discharge_w)                  AS avg_bat_dis_w,
             AVG(soc_percent)                      AS avg_soc
         FROM anker_snapshots
-        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
+        WHERE timestamp >= ? AND timestamp < ?
         GROUP BY hour ORDER BY hour
-    ''', (date, date))
+    ''', grenzen)
     pv_rows = c.fetchall()
     c.execute(f'''
         SELECT
-            CAST(strftime('%H', datetime(timestamp, '+{offset_h} hours')) AS INTEGER) AS hour,
+            CAST(strftime('%H', {ortszeit}) AS INTEGER) AS hour,
             AVG(price_eur_kwh * 100) AS price_ct
         FROM tibber_prices
-        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
+        WHERE timestamp >= ? AND timestamp < ?
         GROUP BY hour ORDER BY hour
-    ''', (date, date))
+    ''', grenzen)
     price_rows = c.fetchall()
     c.execute(f'''
         SELECT
-            CAST(strftime('%H', datetime(timestamp, '+{offset_h} hours')) AS INTEGER) AS hour,
+            CAST(strftime('%H', {ortszeit}) AS INTEGER) AS hour,
             AVG(power_w) AS avg_goe_w
         FROM goe_snapshots
-        WHERE timestamp >= datetime(?, '-{offset_h} hours') AND timestamp < datetime(?, '+1 day', '-{offset_h} hours')
+        WHERE timestamp >= ? AND timestamp < ?
         GROUP BY hour ORDER BY hour
-    ''', (date, date))
+    ''', grenzen)
     goe_rows = c.fetchall()
     conn.close()
     pv_map    = {r[0]: (r[1], r[2], r[3], r[4]) for r in pv_rows}
