@@ -83,19 +83,20 @@ class Widget : Form {
     } catch (Exception e) { MessageBox.Show("Die Anzeige konnte nicht starten: " + e.Message, "Solix-Widget"); Close(); }
   }
   void OnMessage(string m) {
-    if (m == "drag") { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); SavePos(); }
+    if (m == "drag") { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); SavePos(); Tell(); }
     else if (m == "ready") { loaded = true; Tell(); if (openSettings) { openSettings = false; web.CoreWebView2.PostWebMessageAsString("einst"); } }
     else if (m == "vordergrund") { TopMost = !TopMost; Set("vordergrund", TopMost ? "1" : "0"); Tell(); }
     else if (m == "autostart") { try { AutoStart = !AutoStart; } catch { } Tell(); }
     else if (m == "page") OpenPage();
     else if (m == "hide") Toggle();
+    else if (m == "standard") ToStandard();
     else if (m != null && m.StartsWith("groesse=") && Array.IndexOf(Sizes, m.Substring(8)) >= 0) { Set("groesse", m.Substring(8)); SetSize(m.Substring(8)); web.ZoomFactor = zoom; Place(); SavePos(); Tell(); }
     else if (m == "thema=Windows" || m == "thema=Hell" || m == "thema=Dunkel") { Set("thema", m.Substring(6)); Tell(); }
   }
   void Tell() { // Stand der Einstellungen an die Anzeige; alle Werte stammen aus festen Listen
     if (!loaded) return; string t = Get("thema", "Dunkel"), g = Get("groesse", "1"); if (Array.IndexOf(Sizes, g) < 0) g = "1";
     if (t != "Windows" && t != "Hell") t = "Dunkel";
-    web.CoreWebView2.PostWebMessageAsJson("{\"groesse\":\"" + g + "\",\"thema\":\"" + t + "\",\"hell\":\"" + (t == "Hell" || t == "Windows" && WindowsLight ? 1 : 0) + "\",\"vordergrund\":\"" + (TopMost ? 1 : 0) + "\",\"autostart\":\"" + (AutoStart ? 1 : 0) + "\"}");
+    web.CoreWebView2.PostWebMessageAsJson("{\"groesse\":\"" + g + "\",\"thema\":\"" + t + "\",\"hell\":\"" + (t == "Hell" || t == "Windows" && WindowsLight ? 1 : 0) + "\",\"vordergrund\":\"" + (TopMost ? 1 : 0) + "\",\"autostart\":\"" + (AutoStart ? 1 : 0) + "\",\"standard\":\"" + (cfg.ContainsKey("x") ? 0 : 1) + "\"}");
   }
   static bool WindowsLight { get { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && k.GetValue("AppsUseLightTheme") is int && (int)k.GetValue("AppsUseLightTheme") == 1; } }
   void OpenSettings() { Reveal(); if (loaded) web.CoreWebView2.PostWebMessageAsString("einst"); else openSettings = true; }
@@ -115,7 +116,7 @@ class Widget : Form {
 
   void SetSize(string z) { if (!double.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out zoom) || zoom < .5 || zoom > 3) zoom = 1; var r = new Point(Right, Bottom); Size = new Size((int)Math.Round(BaseW * zoom * dpi), (int)Math.Round(BaseH * zoom * dpi)); if (IsHandleCreated) { Location = new Point(r.X - Width, r.Y - Height); SavePos(); } }
   Point Standard { get { var d = Screen.PrimaryScreen.WorkingArea; int gap = (int)Math.Round(8 * dpi); return new Point(d.Right - Width - gap, d.Bottom - Height - gap); } } // unten rechts, gleicher Abstand wie das Frame-TV-Widget oben rechts
-  void ToStandard() { Reveal(); Location = Standard; SavePos(); }
+  void ToStandard() { Reveal(); Location = Standard; SavePos(); Tell(); }
   void Place() { // gespeicherte Position, sonst Standardposition; immer ganz sichtbar
     int x, y;
     var p = int.TryParse(Get("x", ""), out x) & int.TryParse(Get("y", ""), out y) ? new Point(x, y) : Standard;
