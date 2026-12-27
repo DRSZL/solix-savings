@@ -11,7 +11,7 @@
   #live h1{font-size:16px!important;line-height:1.17!important;letter-spacing:-.02em!important;min-height:0!important;max-width:190px!important}
   #live .lead>div:first-child{min-width:0;flex:1}#live .lead p{width:284px;max-width:none!important;font-size:12px!important;margin-top:4px!important;line-height:1.35}
   #live.lang .lead p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#live:has(#stale[style*=block]) .lead p{display:none}
-  #flows .ft{display:none}
+  #flows .ft{font-size:42px;stroke-width:9px}
   #price{display:block!important;width:auto!important;padding:4px 10px 5px!important;border-radius:11px!important;align-self:flex-start;flex:none}
   #price strong{font-size:17px!important;white-space:nowrap}#price strong small{font-size:11px!important;margin-left:3px!important}
   #stale{font-size:12px!important;padding:6px 10px!important;margin-top:8px!important;border-radius:9px!important}
@@ -50,7 +50,17 @@
     }
     new MutationObserver(ausschnitt).observe(sc, { attributes: true, attributeFilter: ['viewBox', 'style'] });
     var o = new MutationObserver(himmel); [$('sunG'), $('moonG')].forEach(function (e) { o.observe(e, { attributes: true, attributeFilter: ['transform'] }); });
-    ausschnitt(); himmel();
+    // Watt-Zahlen an freie Stellen: Solar links neben dem Dach, alles andere in der Erde neben seiner Leitung. Erkannt werden sie an der Stelle, die die Seite ihnen gibt.
+    function zahlen() {
+      var t = {}; [].forEach.call(document.querySelectorAll('#flows .ft'), function (e) { t[e.getAttribute('x')] = e; });
+      function an(e, x, y, a) { if (e) { e.setAttribute('x', x); e.setAttribute('y', y); e.style.textAnchor = a; } }
+      var sonne = t[678], akkuHaus = t[647], netzAkku = t[501], netzHaus = t[690], akkuAuto = t[900], netzAuto = t[740];
+      an(sonne, 640, 335, 'end'); an(netzAkku, 578, 565, 'start'); an(netzHaus, 824, 598, 'start');
+      if (netzAkku) an(akkuHaus, 824, 558, 'start'); else an(akkuHaus, 678, 565, 'middle');
+      an(akkuAuto, 1096, 563, 'start'); an(netzAuto, 1096, akkuAuto ? 608 : 585, 'start');
+    }
+    new MutationObserver(zahlen).observe($('flows'), { childList: true });
+    ausschnitt(); himmel(); zahlen();
   }
   function start() {
     var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
